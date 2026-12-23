@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import axios from "axios";
-import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlusCircle, faArrowCircleLeft } from '@fortawesome/free-solid-svg-icons';
+import { faPlusCircle } from '@fortawesome/free-solid-svg-icons';
 
 
 const CustomerForm = () => {
     const BASE_URL = process.env.REACT_APP_BASE_URL;
-    const {staffId}=useParams();
     const [submissionStatus, setSubmissionStatus] = useState(null);
    
-    const token = localStorage.getItem("token");
     const [formData, setFormData] = useState(() => {
         const savedData = localStorage.getItem("CustomerForm");
         const parsedData = savedData ? JSON.parse(savedData) : null;
