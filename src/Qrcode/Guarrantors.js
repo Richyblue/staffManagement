@@ -10,7 +10,7 @@ const Guarrantors = () => {
     const {staffId}=useParams();
     const [submissionStatus, setSubmissionStatus] = useState(null);
    
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("staffQrToken");
     const [formData, setFormData] = useState(() => {
         const savedData = localStorage.getItem("staffGuarrantors");
         const parsedData = savedData ? JSON.parse(savedData) : null;
@@ -42,7 +42,7 @@ const [guarantorCount, setGuarantorCount] = useState(0);
 useEffect(() => {
     const fetchGuarantors = async () => {
         try {
-            const response = await axios.get(`${BASE_URL}api/v1/staff/gurantor/staff/${staffId}`, {
+            const response = await axios.get(`${BASE_URL}api/v1/staff/gurantor/qr/${staffId}`, {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -71,7 +71,7 @@ useEffect(() => {
 
 //     try {
 //         const response = await axios.post(
-//             `${BASE_URL}api/v1/staff/gurantor/${staffId}`,
+//             `${BASE_URL}api/v1/staff/gurantor/qr/${staffId}`,
 //             formData,
 //             {
 //                 headers: {
@@ -106,7 +106,7 @@ useEffect(() => {
 
     try {
         const response = await axios.post(
-            `${BASE_URL}api/v1/staff/gurantor/${staffId}`,
+            `${BASE_URL}api/v1/staff/gurantor/qr/${staffId}`,
             formData,
             {
                 headers: {
