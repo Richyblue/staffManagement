@@ -27,6 +27,7 @@ import CheckEmail from './Qrcode/Startform';
 import Editexpenses from './pages/Editexpenses';
 import Editinventry from './pages/Editinventry';
 import Guarrantors from './Qrcode/Guarrantors';
+import GoogleSheets from './pages/GoogleSheets';
 
 function App() {
   return (
@@ -42,6 +43,7 @@ function App() {
       <Route path='/customer' element={<ProtectedRoute><Customer /></ProtectedRoute>}/>
       <Route path='/files' element={<ProtectedRoute><Files /></ProtectedRoute>}/>
       <Route path='/leave' element={<ProtectedRoute><Leave /></ProtectedRoute>}/>
+      <Route path='/integrations' element={<ProtectedRoute><GoogleSheets /></ProtectedRoute>}/>
       <Route path='/editp/:id' element={<ProtectedRoute><Editpersonal /></ProtectedRoute>}/>
       <Route path='/editparent/:id' element={<ProtectedRoute><Editfamily /></ProtectedRoute>}/>
       <Route path='/editextended/:id' element={<ProtectedRoute><Editextended /></ProtectedRoute>}/>
