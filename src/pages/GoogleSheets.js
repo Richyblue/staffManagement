@@ -11,8 +11,7 @@ import {
   faCircleExclamation,
   faPlus,
   faTrash,
-  faUnlink,
-  faArrowUpRightFromSquare
+  faUnlink
 } from "@fortawesome/free-solid-svg-icons";
 import AdminSidebar from "../components/Adminsidebar";
 import { useSearchParams } from "react-router-dom";
@@ -202,12 +201,21 @@ function GoogleSheets() {
   };
 
   const addMapping = () => {
+    const employeeCodeAlreadyMapped = mappings.some((mapping) => mapping.targetField === "employee_code");
     const unused = allowedFields.find((field) => !mappings.some((mapping) => mapping.targetField === field));
+    const defaultField = !employeeCodeAlreadyMapped && allowedFields.includes("employee_code")
+      ? "employee_code"
+      : unused;
+    if (!defaultField) {
+      setError("All available staff fields have already been mapped.");
+      setNotice("");
+      return;
+    }
     setMappings((current) => current.concat([{
       sourceColumn: "",
-      targetField: unused || "employee_code",
+      targetField: defaultField,
       isEnabled: true,
-      isRequired: false
+      isRequired: defaultField === "employee_code"
     }]));
   };
 
