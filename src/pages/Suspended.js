@@ -8,7 +8,6 @@ import "datatables.net";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faBank,
-    faCancel,
     faEnvelope,
     faGenderless,
     faInfoCircle,
@@ -30,8 +29,6 @@ import Navmenu from '../components/Navmenu';
 
 const Suspended = () => {
     const [staff, setStaff] = useState([]);
-    const [leaves, setLeave] = useState([]);
-    const [banks, setBank] = useState([]);
     const [staffView, setStaffView] = useState([]);
     const [bankView, setBankView] = useState([]);
     const BASE_URL = process.env.REACT_APP_BASE_URL;
@@ -96,7 +93,7 @@ const Suspended = () => {
 
     const toggleModal = (id) => {
         const fileToEdit = staff.find((staffs) => staffs.id === id); // Find package by ID
-        const bankDteails = bankView.filter((ban) => ban.staffId === selectedStaff.id);
+        const bankDteails = bankView.filter((ban) => ban.staffId === id);
         const staffWithBankDetails = {
             ...fileToEdit,
             bank_details: bankDteails,
@@ -261,6 +258,11 @@ const Suspended = () => {
     // GET STAFFS BY ID
 
     useEffect(() => {
+        if (!selectedStaff?.id) {
+            setStaffView([]);
+            return undefined;
+        }
+
         let intervalId;
 
         const fetchStaffData = async () => {
@@ -297,6 +299,11 @@ const Suspended = () => {
     // GET STAFFS BANK DETAILS
 
     useEffect(() => {
+        if (!selectedStaff?.id) {
+            setBankView([]);
+            return undefined;
+        }
+
         let intervalId;
 
         const fetchStaffData = async () => {
@@ -327,7 +334,7 @@ const Suspended = () => {
 
         // Cleanup the interval on component unmount
         return () => clearInterval(intervalId);
-    }, [BASE_URL, token]); // Dependencies to re-run when they change
+    }, [BASE_URL, token, selectedStaff?.id]); // Refresh when the selected staff member changes
 
     return (
         <div>
@@ -451,7 +458,7 @@ const Suspended = () => {
                         {/* Right section */}
                         <div className="w- p-4  border shadow-md">
                             <h2 className="font-bold sm:text-2xl bg-green-800 text-white"><FontAwesomeIcon icon={faUserCircle} /> Personal Information</h2>
-                            <img src="../image/54.png" className="rounded-full items-center w-40 lg:ml-40 border-white-700 shadow-xl border-8" />
+                            <img src="../image/54.png" alt="Staff profile" className="rounded-full items-center w-40 lg:ml-40 border-white-700 shadow-xl border-8" />
 
                             <div className=" mt-10">
                                 <h2 className="font-bold sm:text-2xl  bg-gray-500 text-white rounded-sm"><FontAwesomeIcon icon={faUserCircle} /> {selectedStaff.first_name} {selectedStaff.last_name}</h2>
