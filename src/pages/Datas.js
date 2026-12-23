@@ -577,7 +577,7 @@ const Datas = () => {
     useEffect(() => {
         if (searchQuery) {
             const filtered = staff.filter((staff) =>
-                `${staff.first_name} ${staff.last_name} ${staff.email} ${staff.phone} ${staff.gender}`
+                `${staff.employee_code || ""} ${staff.first_name} ${staff.last_name} ${staff.email} ${staff.phone} ${staff.gender}`
                     .toLowerCase()
                     .includes(searchQuery.toLowerCase())
             );
@@ -618,6 +618,7 @@ const Datas = () => {
                             <thead className="bg-gray-100 border-b">
                                 <tr>
                                     <th className="border px-4 py-2 text-left">#</th>
+                                    <th className="border px-4 py-2 text-left">Employee ID</th>
                                     <th className="border px-4 py-2 text-left">Name</th>
                                     <th className="border px-4 py-2 text-left">Email</th>
                                     <th className="border px-4 py-2 text-left">Phone</th>
@@ -632,6 +633,7 @@ const Datas = () => {
                                     currentRecords.map((staffs, index) => (
                                         <tr key={staffs.id} className={`${index % 2 === 0 ? "bg-gray-50" : "bg-white"} border-b`}>
                                             <td className="border px-4 py-2">{index + 1}</td>
+                                            <td className="border px-4 py-2 font-semibold text-emerald-800">{staffs.employee_code || "Pending ID"}</td>
                                             <td className="border px-4 py-2">{staffs.first_name} {staffs.last_name}</td>
                                             <td className="border px-4 py-2">{staffs.email}</td>
                                             <td className="border px-4 py-2">{staffs.phone}</td>
