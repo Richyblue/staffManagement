@@ -26,23 +26,13 @@ const Leave = () => {
   };
     const [staff, setStaff] = useState([]);
     const [leaves, setLeave] = useState([]);
-    const [banks, setBank] = useState([]);
-    const [staffView, setStaffView] = useState([]);
-    const [bankView, setBankView] = useState([]);
     const BASE_URL = process.env.REACT_APP_BASE_URL;
     const [submissionStatus, setSubmissionStatus] = useState(null);
     const token = localStorage.getItem("token");
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedStaff, setSelectedStaff] = useState(null);
-    const [selectedBank, setSelectedBank] = useState(null);
-    const [formDatas, setFormDatas] = useState({});
     const [isModalOpense, setIsModalOpense] = useState(false);
     const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
-    const [isBankModalOpen, setIsBankModalOpen] = useState(false);
-    const [receiverId, setReceiverId] = useState(null);
-    const [bankId, setBankId] = useState(null);
-    const [keyword, setKeyword] = useState([]);
-    const [putBank, setPutBank] = useState(null);
+    const [, setKeyword] = useState([]);
     const [filteredStaffs, setFilteredStaffs] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -70,21 +60,6 @@ const Leave = () => {
     };
  
 
-    // const toggleModal = (id) => {
-    //     const fileToEdit = leaves.find((leave) => leave.id === id); // Find package by ID
-    //     const bankDteails = bankView.filter((ban) => ban.staffId === selectedStaff.id);
-    //     const staffWithBankDetails = {
-    //         ...fileToEdit,
-    //         bank_details: bankDteails,
-    //     };
-    //     setSelectedStaff(staffWithBankDetails); // Set package data  
-    //     // setBank(bankDteails)
-
-
-    //     setIsModalOpen(!isModalOpen); // Toggle modal visibility
-    //     setSubmissionStatus(null); // Clear status on modal open
-    // };
-
     const toggleModal = (id) => {
         const fileToEdit = leaves.find((leave) => leave.id === id); // Find package by ID
         setSelectedLeave(fileToEdit);
@@ -96,30 +71,10 @@ const Leave = () => {
 
 
 
-    const toggleModalse = () => {
-        setIsModalOpense(!isModalOpense);
-    };
-
-    const fixBank = () => {
-        const setBanknow = bankView.find((banks) => banks.staffId === bankId); // Find package by ID
-        setPutBank(setBanknow); // Set package data
-    }
-
-
-    const toggleLeaveModal = (id) => {
-        setReceiverId(id);
+    const toggleLeaveModal = () => {
         setIsLeaveModalOpen(!isLeaveModalOpen);
         setSubmissionStatus(null); // Clear status on modal open
     };
-
-
-    const toggleBankModal = (id) => {
-        setBankId(id);
-        setIsBankModalOpen(!isBankModalOpen);
-        setSubmissionStatus(null); // Clear status on modal open
-    };
-
-
 
 
     // delete
@@ -232,45 +187,6 @@ const Leave = () => {
         return () => clearInterval(intervalId);
     }, [BASE_URL, token]); // Dependencies to re-run when they change
 
-
-    // GET STAFFS BY ID
-
-    useEffect(() => {
-        let intervalId;
-
-        const fetchStaffData = async () => {
-            try {
-                const response = await axios.get(`${BASE_URL}api/v1/staff/${selectedStaff.id}`, {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-
-                // Validate and set Staff data
-                const StaffDataView = response.data;
-                if (Array.isArray(StaffDataView)) {
-                    setStaffView(StaffDataView);
-                } else {
-                    console.error("Error: Expected Staff data to be an array but received:", StaffDataView);
-                }
-            } catch (error) {
-                console.error("Error fetching Staff data:", error.message || error);
-            }
-        };
-
-        // Fetch data initially and then set up an interval
-        fetchStaffData();
-        intervalId = setInterval(fetchStaffData, 5000); // Fetch data every 5 seconds
-
-        // Cleanup the interval on component unmount
-        return () => clearInterval(intervalId);
-    }, [BASE_URL, token]); // Dependencies to re-run when they change
-
-
-
-
-   
 
     // Handle search
     useEffect(() => {
