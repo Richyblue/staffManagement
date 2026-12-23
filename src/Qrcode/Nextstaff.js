@@ -53,11 +53,12 @@ const handleSubmitUpdateOther = async (event) => {
 
     try {
         const response = await axios.put(
-            `${BASE_URL}api/v1/staff/others/${staffId}`,
+            `${BASE_URL}api/v1/staff/othersqr/${staffId}`,
             formData,
             {
                 headers: {
                     "Content-Type": "application/json",
+                    Authorization: `Bearer ${sessionStorage.getItem("staffQrToken") || ""}`,
                 },
             }
         );
@@ -70,6 +71,7 @@ const handleSubmitUpdateOther = async (event) => {
 
         // Clear stored form data and navigate to next step
         localStorage.removeItem("formData");
+        sessionStorage.removeItem("staffQrToken");
         navigate(`/gurantors/${staffId}`);
     } catch (error) {
         // Handle errors gracefully
