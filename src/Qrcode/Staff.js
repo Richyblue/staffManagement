@@ -61,11 +61,13 @@ const Staff = () => {
 
         // Extract the staff ID from the response
         const staffId = response.data?.allStaff?.id;
+        const qrToken = response.data?.qrToken;
 
-        if (!staffId) {
-            throw new Error("Staff ID not found in the response.");
+        if (!staffId || !qrToken) {
+            throw new Error("Staff registration credentials were not returned by the server.");
         }
 
+        sessionStorage.setItem("staffQrToken", qrToken);
         setSubmissionStatus({ success: true, message: response.data.message });
         localStorage.removeItem("formData");
         navigate(`/staff-form-next/${staffId}`);
