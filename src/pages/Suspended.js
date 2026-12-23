@@ -37,7 +37,6 @@ const Suspended = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStaff, setSelectedStaff] = useState(null);
     const [isModalOpense, setIsModalOpense] = useState(false);
-    const [bankId, setBankId] = useState(null);
     const [formData, setFormData] = useState(() => {
         const savedData = localStorage.getItem("staffPersonal");
         const parsedData = savedData ? JSON.parse(savedData) : null;
