@@ -71,7 +71,6 @@ const handleSubmitUpdateOther = async (event) => {
 
         // Clear stored form data and navigate to next step
         localStorage.removeItem("formData");
-        sessionStorage.removeItem("staffQrToken");
         navigate(`/gurantors/${staffId}`);
     } catch (error) {
         // Handle errors gracefully
