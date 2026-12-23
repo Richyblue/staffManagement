@@ -54,6 +54,9 @@ function GoogleSheets() {
   const [allowedFields, setAllowedFields] = useState(Object.keys(TARGET_LABELS));
   const [mappings, setMappings] = useState([]);
   const [jobs, setJobs] = useState([]);
+  const [selectedJobLogs, setSelectedJobLogs] = useState([]);
+  const [selectedJobId, setSelectedJobId] = useState("");
+  const [logsLoading, setLogsLoading] = useState(false);
   const [mappingLoading, setMappingLoading] = useState(false);
 
   const token = localStorage.getItem("token");
@@ -105,6 +108,8 @@ function GoogleSheets() {
         isRequired: item.isRequired === true
       })));
       setJobs(jobsResponse.data.jobs || []);
+      setSelectedJobId("");
+      setSelectedJobLogs([]);
     } catch (err) {
       showError(err, "Unable to load spreadsheet mappings or sync history.");
     } finally {
@@ -241,6 +246,24 @@ function GoogleSheets() {
       showError(err, "Unable to save column mappings.");
     } finally {
       setBusy("");
+    }
+  };
+
+  const loadJobLogs = async (jobId) => {
+    if (!selectedId || !jobId) return;
+    setSelectedJobId(String(jobId));
+    setLogsLoading(true);
+    try {
+      const response = await axios.get(
+        API_ROOT + "/spreadsheets/" + selectedId + "/sync-jobs/" + jobId + "/logs",
+        { headers }
+      );
+      setSelectedJobLogs(response.data.logs || []);
+    } catch (err) {
+      showError(err, "Unable to load row-level sync details.");
+      setSelectedJobLogs([]);
+    } finally {
+      setLogsLoading(false);
     }
   };
 
@@ -387,9 +410,15 @@ function GoogleSheets() {
               <div><h2 className="text-xl font-semibold text-[#183b2d]">Sync activity</h2><p className="mt-1 text-sm text-slate-500">Recent sync requests for the selected spreadsheet.</p></div>
               <button onClick={requestSync} disabled={!selectedId || !mappings.some((item) => item.isEnabled) || busy === "sync" || selectedSpreadsheet?.status !== "active"} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1d4935] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#153b2a] disabled:cursor-not-allowed disabled:opacity-40"><FontAwesomeIcon icon={faCloudArrowUp} /> {busy === "sync" ? "Queueing…" : "Request sync"}</button>
             </div>
-            <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Sync requests are currently recorded as queued jobs only. Spreadsheet rows are not yet imported or updated. Actual Google Sheets reading, validation, and background processing are Phase 4D.</div>
+            <div className="mt-4 rounded-xl border border-[#dce5dc] bg-[#f5f8f4] p-3 text-xs leading-5 text-slate-600">Sync jobs run in the backend worker process. Ensure the Google Sheets worker is running on your hosting provider; jobs remain queued while that process is offline.</div>
             {!selectedId ? <p className="py-8 text-center text-sm text-slate-400">Select a spreadsheet to view its sync activity.</p> : !jobs.length ? <p className="py-8 text-center text-sm text-slate-400">No sync requests have been made for this spreadsheet.</p> :
-              <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400"><th className="px-3 py-3 font-semibold">Requested</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3 font-semibold">Rows read</th><th className="px-3 py-3 font-semibold">Created</th><th className="px-3 py-3 font-semibold">Updated</th><th className="px-3 py-3 font-semibold">Skipped</th></tr></thead><tbody>{jobs.map((job) => <tr key={job.id} className="border-b border-slate-50 last:border-0"><td className="px-3 py-3 text-slate-600">{formatDate(job.createdAt)}</td><td className="px-3 py-3"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + jobStatusClass(job.status)}>{job.status}</span>{job.errorMessage && <p className="mt-1 max-w-xs text-xs text-rose-600">{job.errorMessage}</p>}</td><td className="px-3 py-3 tabular-nums">{job.rowsRead ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsCreated ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsUpdated ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsSkipped ?? 0}</td></tr>)}</tbody></table></div>}
+              <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400"><th className="px-3 py-3 font-semibold">Requested</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3 font-semibold">Rows read</th><th className="px-3 py-3 font-semibold">Created</th><th className="px-3 py-3 font-semibold">Updated</th><th className="px-3 py-3 font-semibold">Skipped</th><th className="px-3 py-3 font-semibold">Failed</th><th className="px-3 py-3 font-semibold">Details</th></tr></thead><tbody>{jobs.map((job) => <tr key={job.id} className="border-b border-slate-50 last:border-0"><td className="px-3 py-3 text-slate-600">{formatDate(job.createdAt)}</td><td className="px-3 py-3"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + jobStatusClass(job.status)}>{job.status}</span>{job.errorMessage && <p className="mt-1 max-w-xs text-xs text-rose-600">{job.errorMessage}</p>}</td><td className="px-3 py-3 tabular-nums">{job.rowsRead ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsCreated ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsUpdated ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsSkipped ?? 0}</td><td className="px-3 py-3 tabular-nums">{job.rowsFailed ?? 0}</td><td className="px-3 py-3"><button onClick={() => loadJobLogs(job.id)} className="text-xs font-semibold text-[#24583b] underline underline-offset-2 hover:text-[#183b2d]">View rows</button></td></tr>)}</tbody></table></div>}
+              {selectedJobId && <div className="mt-5 border-t border-slate-100 pt-5">
+                <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-semibold text-[#183b2d]">Row-level audit · Job #{selectedJobId}</h3><button onClick={() => { setSelectedJobId(""); setSelectedJobLogs([]); }} className="text-xs text-slate-400 hover:text-slate-700">Close</button></div>
+                {logsLoading ? <p className="py-5 text-sm text-slate-400">Loading row details…</p> : !selectedJobLogs.length ? <p className="py-5 text-sm text-slate-400">No row-level log entries are available for this job yet.</p> :
+                  <div className="max-h-80 overflow-auto rounded-xl border border-slate-100"><table className="w-full min-w-[620px] text-left text-xs"><thead className="sticky top-0 bg-slate-50 text-slate-400"><tr><th className="px-3 py-2">Sheet row</th><th className="px-3 py-2">Employee ID</th><th className="px-3 py-2">Action</th><th className="px-3 py-2">Result</th></tr></thead><tbody>{selectedJobLogs.map((log) => <tr key={log.id} className="border-t border-slate-50"><td className="px-3 py-2 tabular-nums">{log.rowNumber ?? "—"}</td><td className="px-3 py-2">{log.employeeCode || "—"}</td><td className="px-3 py-2"><span className={"rounded-full px-2 py-1 font-semibold " + (log.action === "updated" ? "bg-emerald-50 text-emerald-700" : log.action === "failed" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600")}>{log.action}</span></td><td className="px-3 py-2 text-slate-600">{log.message}</td></tr>)}</tbody></table></div>}
+              </div>}
+
           </section>
 
           <footer className="flex flex-col justify-between gap-2 border-t border-[#dce4dc] py-4 text-xs text-slate-400 sm:flex-row"><span>Staff Management · Google Sheets Integration</span><span>Admin access only · Changes are not deployed to production</span></footer>
