@@ -8,7 +8,6 @@ import "datatables.net";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faBank,
-    faCancel,
     faEnvelope,
     faGenderless,
     faInfoCircle,
@@ -30,8 +29,6 @@ import Navmenu from '../components/Navmenu';
 
 const Suspended = () => {
     const [staff, setStaff] = useState([]);
-    const [leaves, setLeave] = useState([]);
-    const [banks, setBank] = useState([]);
     const [staffView, setStaffView] = useState([]);
     const [bankView, setBankView] = useState([]);
     const BASE_URL = process.env.REACT_APP_BASE_URL;
@@ -39,15 +36,8 @@ const Suspended = () => {
     const token = localStorage.getItem("token");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStaff, setSelectedStaff] = useState(null);
-    const [selectedBank, setSelectedBank] = useState(null);
-    const [formDatas, setFormDatas] = useState({});
     const [isModalOpense, setIsModalOpense] = useState(false);
-    const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
-    const [isBankModalOpen, setIsBankModalOpen] = useState(false);
-    const [receiverId, setReceiverId] = useState(null);
     const [bankId, setBankId] = useState(null);
-    const [putBank, setPutBank] = useState(null);
-    const [selectedLeave, setSelectedLeave] = useState(null); // State for selected package
     const [formData, setFormData] = useState(() => {
         const savedData = localStorage.getItem("staffPersonal");
         const parsedData = savedData ? JSON.parse(savedData) : null;
@@ -96,7 +86,7 @@ const Suspended = () => {
 
     const toggleModal = (id) => {
         const fileToEdit = staff.find((staffs) => staffs.id === id); // Find package by ID
-        const bankDteails = bankView.filter((ban) => ban.staffId === selectedStaff.id);
+        const bankDteails = bankView.filter((ban) => ban.staffId === id);
         const staffWithBankDetails = {
             ...fileToEdit,
             bank_details: bankDteails,
@@ -116,26 +106,6 @@ const Suspended = () => {
     const toggleModalse = () => {
         setIsModalOpense(!isModalOpense);
     };
-
-    const fixBank = () => {
-        const setBanknow = bankView.find((banks) => banks.staffId === bankId); // Find package by ID
-        setPutBank(setBanknow); // Set package data
-    }
-
-
-    const toggleLeaveModal = (id) => {
-        setReceiverId(id);
-        setIsLeaveModalOpen(!isLeaveModalOpen);
-        setSubmissionStatus(null); // Clear status on modal open
-    };
-
-
-    const toggleBankModal = (id) => {
-        setBankId(id);
-        setIsBankModalOpen(!isBankModalOpen);
-        setSubmissionStatus(null); // Clear status on modal open
-    };
-
 
     // submmit form 
     const handleSubmit = async (event) => {
@@ -166,63 +136,6 @@ const Suspended = () => {
             });
         }
     };
-
-
-    // submmit leave form 
-    const handleSubmitLeave = async (event) => {
-        event.preventDefault();
-        const token = localStorage.getItem("token");
-
-        try {
-            const response = await axios.post(
-                `${BASE_URL}api/v1/Leave/${receiverId}`,
-                formData,
-                {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-            setSubmissionStatus({ success: true, message: response.data.message });
-            localStorage.removeItem("formData");
-
-        } catch (error) {
-            setSubmissionStatus({
-                success: false,
-                message: error.response?.data?.message || "Failed to submit the form.",
-            });
-        }
-    };
-
-
-    // submmit Bank form 
-    const handleSubmitBank = async (event) => {
-        event.preventDefault();
-        const token = localStorage.getItem("token");
-
-        try {
-            const response = await axios.post(
-                `${BASE_URL}api/v1/bank/${bankId}`,
-                formData,
-                {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-            setSubmissionStatus({ success: true, message: response.data.message });
-            localStorage.removeItem("formData");
-
-        } catch (error) {
-            setSubmissionStatus({
-                success: false,
-                message: error.response?.data?.message || "Failed to submit the form.",
-            });
-        }
-    };
-
 
 
     useEffect(() => {
@@ -261,6 +174,10 @@ const Suspended = () => {
     // GET STAFFS BY ID
 
     useEffect(() => {
+        if (!selectedStaff?.id) {
+            setStaffView([]);
+            return undefined;
+        }
         let intervalId;
 
         const fetchStaffData = async () => {
@@ -290,13 +207,17 @@ const Suspended = () => {
 
         // Cleanup the interval on component unmount
         return () => clearInterval(intervalId);
-    }, [BASE_URL, token]); // Dependencies to re-run when they change
+    }, [BASE_URL, token, selectedStaff?.id]);
 
 
 
     // GET STAFFS BANK DETAILS
 
     useEffect(() => {
+        if (!selectedStaff?.id) {
+            setBankView([]);
+            return undefined;
+        }
         let intervalId;
 
         const fetchStaffData = async () => {
@@ -327,7 +248,7 @@ const Suspended = () => {
 
         // Cleanup the interval on component unmount
         return () => clearInterval(intervalId);
-    }, [BASE_URL, token]); // Dependencies to re-run when they change
+    }, [BASE_URL, token, selectedStaff?.id]);
 
     return (
         <div>
@@ -400,22 +321,6 @@ const Suspended = () => {
                                                             View
                                                         </Menu.Item>
                                                         <Menu.Item
-                                                            onClick={() => toggleBankModal(staffs.id)}
-                                                            as="button"
-                                                            className="block px-4 py-2 text-sm text-gray-800 hover:bg-gray-100"
-                                                        >
-                                                            Add Bank Details
-                                                        </Menu.Item>
-
-                                                        <Menu.Item
-                                                            onClick={() => toggleLeaveModal(staffs.id)}
-                                                            as="button"
-                                                            className="block px-4 py-2 text-sm text-gray-800 hover:bg-gray-100"
-                                                        >
-                                                            Add Leave
-                                                        </Menu.Item>
-
-                                                        <Menu.Item
                                                             onClick={() => toggleModal(staffs.id)}
                                                             as="button"
                                                             className="block px-4 py-2 text-sm text-gray-800 hover:bg-gray-100"
@@ -451,7 +356,7 @@ const Suspended = () => {
                         {/* Right section */}
                         <div className="w- p-4  border shadow-md">
                             <h2 className="font-bold sm:text-2xl bg-green-800 text-white"><FontAwesomeIcon icon={faUserCircle} /> Personal Information</h2>
-                            <img src="../image/54.png" className="rounded-full items-center w-40 lg:ml-40 border-white-700 shadow-xl border-8" />
+                            <img src="../image/54.png" alt="Staff profile" className="rounded-full items-center w-40 lg:ml-40 border-white-700 shadow-xl border-8" />
 
                             <div className=" mt-10">
                                 <h2 className="font-bold sm:text-2xl  bg-gray-500 text-white rounded-sm"><FontAwesomeIcon icon={faUserCircle} /> {selectedStaff.first_name} {selectedStaff.last_name}</h2>
