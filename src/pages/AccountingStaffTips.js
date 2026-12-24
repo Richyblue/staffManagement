@@ -124,6 +124,7 @@ function AccountingStaffTips() {
   const payableTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tip_payable || 0), 0);
   const allocatedTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tips_posted || 0), 0);
   const paidTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tips_paid || 0), 0);
+  const detectedTotal = visibleWorkbookTips.reduce((sum, row) => sum + Number(row.amount || 0), 0);
 
   return <div className="flex min-h-screen bg-[#f4f6f3] text-slate-800">
     <AdminSidebar />
