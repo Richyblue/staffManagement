@@ -44,6 +44,49 @@ function ImportedSheets() {
     return { sheets: imports.length, rows, columns, cells, latest };
   }, [imports]);
 
+  const consolidated = useMemo(() => {
+    const workbookMap = new Map();
+    const metricMap = new Map();
+    let totalDataRows = 0;
+    let totalBlankCells = 0;
+    imports.forEach((sheet) => {
+      const workbookKey = String(sheet.spreadsheetId || sheet.spreadsheetName || sheet.connectionId);
+      if (!workbookMap.has(workbookKey)) workbookMap.set(workbookKey, { name: sheet.spreadsheetName || "Spreadsheet", sheets: 0, rows: 0 });
+      const workbook = workbookMap.get(workbookKey);
+      workbook.sheets += 1;
+      workbook.rows += Number(sheet.rowCount || 0);
+      const headers = sheet.headers || [];
+      const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
+      const headerIndex = rows.findIndex((row) => Array.isArray(row) && headers.length > 0 &&
+        headers.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim()));
+      const body = rows.filter((row, index) => Array.isArray(row) && index !== headerIndex);
+      totalDataRows += body.length;
+      headers.forEach((heading, column) => {
+        const label = String(heading || "").trim();
+        const key = label.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        if (!key || /(^| )(id|code|phone|mobile|account|serial|number|year)( |$)/.test(key)) return;
+        const values = body.map((row) => row[column]).filter((value) => value !== null && value !== undefined && String(value).trim() !== "");
+        const numbers = values.map((value) => {
+          const raw = String(value).trim().replace(/[₦$£€,\\s%]/g, "");
+          return /^-?\\d+(\\.\\d+)?$/.test(raw) ? Number(raw) : null;
+        }).filter((value) => value !== null && Number.isFinite(value));
+        if (numbers.length < 2 || numbers.length / Math.max(values.length, 1) < 0.7) return;
+        if (!/(qty|quantity|units|pieces|items|stock|balance|available|amount|total|sales|revenue|price|cost|expense|paid|payment|value|salary|wage|commission|profit)/.test(key)) return;
+        if (!metricMap.has(key)) metricMap.set(key, { label, sheets: new Set(), count: 0, total: 0, min: Infinity, max: -Infinity });
+        const metric = metricMap.get(key);
+        metric.sheets.add(workbookKey + "::" + sheet.worksheetName);
+        metric.count += numbers.length;
+        metric.total += numbers.reduce((sum, value) => sum + value, 0);
+        metric.min = Math.min(metric.min, ...numbers);
+        metric.max = Math.max(metric.max, ...numbers);
+      });
+    });
+    const metrics = Array.from(metricMap.values()).filter((metric) => metric.sheets.size >= 2)
+      .map((metric) => ({ ...metric, sheetCount: metric.sheets.size, average: metric.total / metric.count }))
+      .sort((a, b) => b.total - a.total);
+    return { workbooks: Array.from(workbookMap.values()), workbookCount: workbookMap.size, worksheetCount: imports.length, totalDataRows, totalBlankCells, metrics };
+  }, [imports]);
+
   const analysis = useMemo(() => {
     if (!selected) return { dataRows: 0, blankCells: 0, numericColumns: [], textColumns: [], businessMetrics: [], domain: "General" };
     const headers = selected.headers || [];
@@ -121,6 +164,17 @@ function ImportedSheets() {
           </header>
 
           {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
+
+          <section className="space-y-4 rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
+            <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9b8050]">Cross-worksheet analytics</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Consolidated overview</h2><p className="mt-1 text-sm text-slate-500">Combines matching numeric columns across saved worksheets. Different worksheets remain separate unless their column headings match.</p></div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Spreadsheets</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{loading ? "—" : consolidated.workbookCount.toLocaleString()}</p></div>
+              <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Worksheets</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{loading ? "—" : consolidated.worksheetCount.toLocaleString()}</p></div>
+              <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Data rows analysed</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{loading ? "—" : consolidated.totalDataRows.toLocaleString()}</p></div>
+            </div>
+            {consolidated.workbooks.length > 0 && <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{consolidated.workbooks.map((book) => <div key={book.name} className="rounded-xl border border-slate-100 p-3"><p className="truncate text-sm font-semibold text-[#183b2d]">{book.name}</p><p className="mt-1 text-xs text-slate-500">{book.sheets} worksheets · {book.rows.toLocaleString()} imported rows</p></div>)}</div>}
+            <div><h3 className="mb-2 font-semibold text-[#183b2d]">Consolidated matching-column totals</h3>{consolidated.metrics.length ? <div className="overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-3 py-3">Matching column</th><th className="px-3 py-3 text-right">Worksheets</th><th className="px-3 py-3 text-right">Values</th><th className="px-3 py-3 text-right">Combined total</th><th className="px-3 py-3 text-right">Average</th></tr></thead><tbody>{consolidated.metrics.map((metric) => <tr key={metric.label} className="border-t border-slate-100"><td className="px-3 py-3 font-medium text-slate-700">{metric.label}</td><td className="px-3 py-3 text-right">{metric.sheetCount}</td><td className="px-3 py-3 text-right tabular-nums">{metric.count.toLocaleString()}</td><td className="px-3 py-3 text-right font-semibold tabular-nums">{metric.total.toLocaleString(undefined,{maximumFractionDigits:2})}</td><td className="px-3 py-3 text-right tabular-nums">{metric.average.toLocaleString(undefined,{maximumFractionDigits:2})}</td></tr>)}</tbody></table></div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No matching numeric business columns were found across multiple worksheets yet. Individual worksheet analysis remains available below.</p>}</div>
+          </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
