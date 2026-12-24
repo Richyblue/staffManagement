@@ -28,6 +28,7 @@ import Editinventry from './pages/Editinventry';
 import Guarrantors from './Qrcode/Guarrantors';
 import GoogleSheets from './pages/GoogleSheets';
 import ImportedSheets from './pages/ImportedSheets';
+import Accounting from './pages/Accounting';
 
 function App() {
   return (
@@ -44,7 +45,7 @@ function App() {
       <Route path='/files' element={<ProtectedRoute><Files /></ProtectedRoute>}/>
       <Route path='/leave' element={<ProtectedRoute><Leave /></ProtectedRoute>}/>
       <Route path='/integrations' element={<ProtectedRoute><GoogleSheets /></ProtectedRoute>}/>
-      <Route path='/spreadsheet-data' element={<ProtectedRoute><ImportedSheets /></ProtectedRoute>}/>
+      <Route path='/spreadsheet-data' element={<ProtectedRoute><ImportedSheets /></ProtectedRoute}/>\n      <Route path='/accounting' element={<ProtectedRoute><Accounting /></ProtectedRoute>}/>
       <Route path='/editp/:id' element={<ProtectedRoute><Editpersonal /></ProtectedRoute>}/>
       <Route path='/editparent/:id' element={<ProtectedRoute><Editfamily /></ProtectedRoute>}/>
       <Route path='/editextended/:id' element={<ProtectedRoute><Editextended /></ProtectedRoute>}/>
