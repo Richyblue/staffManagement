@@ -21,6 +21,7 @@ function AccountingStaffTips() {
   const [allocations, setAllocations] = useState([]);
   const [payouts, setPayouts] = useState([]);
   const [branchId, setBranchId] = useState("");
+  const [weekFilter, setWeekFilter] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
   const [staffId, setStaffId] = useState("");
   const [entryDate, setEntryDate] = useState(today());
@@ -45,7 +46,7 @@ function AccountingStaffTips() {
       setBranches(b.data.data || []); setStaff(s.data.data || []);
       setPool(p.data.data || []); setBalances(bal.data.data || []);
       setAllocations(a.data.data || []); setPayouts(po.data.data || []);
-      setBranchId(current => current || String((b.data.data || [])[0]?.id || ""));
+
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to load staff tip records. Confirm the accounting database migration and API deployment.");
     } finally { setLoading(false); }
@@ -90,6 +91,23 @@ function AccountingStaffTips() {
   };
   const visiblePool = pool.filter(item => !branchId || String(item.branch?.id) === String(branchId));
   const visibleBalances = balances.filter(item => !branchId || String(item.branch?.id) === String(branchId));
+  const branchName = id => branches.find(item => String(item.id) === String(id))?.name || "";
+  const normalizeWeek = value => {
+    const match = String(value || "").match(/week\\s*(\\d+)/i);
+    if (!match) return String(value || "Unlabelled period");
+    const number = Number(match[1]);
+    const words = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty"];
+    return "Week " + (words[number] || number);
+  };
+  const availableWeeks = [...new Set(workbookTips.map(row => normalizeWeek(row.period_label)))];
+  const visibleWorkbookTips = workbookTips.filter(row =>
+    (!branchId || branchName(branchId).toLowerCase() === String(row.branch || "").toLowerCase()) &&
+    (!weekFilter || normalizeWeek(row.period_label) === weekFilter)
+  );
+  const detectedTotal = visibleWorkbookTips.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const payableTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tip_payable || 0), 0);
+  const allocatedTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tips_posted || 0), 0);
+  const paidTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tips_paid || 0), 0);
 
   return <div className="flex min-h-screen bg-[#f4f6f3] text-slate-800">
     <AdminSidebar />
@@ -101,7 +119,19 @@ function AccountingStaffTips() {
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
       <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-[#183b2d]">Branch tip pool</h2><p className="text-xs text-slate-500">Only posted, unallocated branch-level staff tip entries are available for allocation.</p></div><label className="text-xs font-semibold text-slate-500">Branch<select value={branchId} onChange={e => setBranchId(e.target.value)} className="ml-2 rounded-lg border border-slate-200 bg-white p-2 text-sm"><option value="">All branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a88b56]">Performance view</p><h2 className="mt-1 font-semibold text-[#183b2d]">Filter tip performance</h2><p className="mt-1 text-xs text-slate-500">Choose a reporting week and branch. Workbook figures remain separate from posted staff balances.</p></div>
+          <div className="flex flex-wrap gap-3">
+            <label className="text-xs font-semibold text-slate-500">Reporting week<select value={weekFilter} onChange={e => setWeekFilter(e.target.value)} className="mt-1 block min-w-[155px] rounded-lg border border-slate-200 bg-white p-2.5 text-sm"><option value="">All weeks</option>{availableWeeks.map(week => <option key={week} value={week}>{week}</option>)}</select></label>
+            <label className="text-xs font-semibold text-slate-500">Branch<select value={branchId} onChange={e => setBranchId(e.target.value)} className="mt-1 block min-w-[155px] rounded-lg border border-slate-200 bg-white p-2.5 text-sm"><option value="">All branches</option>{branches.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          </div>
+        </div>
+      </section>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[{label:"Workbook tips detected",value:money(detectedTotal),note:"Source totals · selected filters",accent:"text-[#183b2d]"},{label:"Tips allocated to staff",value:money(allocatedTotal),note:"Posted ledger allocations",accent:"text-[#183b2d]"},{label:"Tips paid",value:money(paidTotal),note:"Posted payout entries",accent:"text-[#183b2d]"},{label:"Staff tips payable",value:money(payableTotal),note:"Outstanding posted entitlement",accent:"text-[#9b7440]"}].map(card => <div key={card.label} className="rounded-2xl border border-[#dce5dc] bg-white p-4 shadow-sm"><p className="text-xs font-semibold text-slate-500">{card.label}</p><p className={"mt-2 text-xl font-bold tracking-tight " + card.accent}>{card.value}</p><p className="mt-1 text-[11px] text-slate-400">{card.note}</p></div>)}
+      </section>
+      <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-[#183b2d]">Branch tip pool</h2><p className="text-xs text-slate-500">Only posted, unallocated branch-level staff tip entries are available for allocation.</p></div><span className="text-xs text-slate-500">Branch summary follows the filters above.</span></div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visiblePool.map(item => <div key={item.branch?.id} className="rounded-xl bg-[#f3f7f2] p-4"><p className="text-sm text-slate-500">{item.branch?.name || "Branch"}</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{money(item.amount)}</p><p className="mt-1 text-xs text-slate-400">{item.entry_count} posted source record(s)</p></div>)}{!visiblePool.length && <p className="text-sm text-slate-500">No unallocated posted tips for this branch/filter.</p>}</div>
         <p className="mt-3 text-xs text-slate-500">Unallocated tips remain staff entitlements, not company revenue. Draft allocations reserve pool capacity but are not payable until posted.</p>
       </section>
@@ -110,7 +140,7 @@ function AccountingStaffTips() {
           <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a88b56]">Imported workbook · automatic detection</p><h2 className="mt-1 font-semibold text-[#183b2d]">Tips detected in spreadsheet</h2><p className="mt-1 text-xs text-slate-500">Read-only source figures from saved Google Sheets imports. These are not yet posted ledger entries or staff payables.</p></div>
           <span className="rounded-full border border-[#e7dfcc] bg-[#fbf8f0] px-3 py-1.5 text-[10px] font-semibold text-[#806b42]">SOURCE DATA · NOT POSTED</span>
         </div>
-        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-[#f3f6f2] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="p-3">Worksheet</th><th className="p-3">Week</th><th className="p-3">Branch</th><th className="p-3 text-right">Tips detected</th></tr></thead><tbody>{workbookTips.filter(row => !branchId || branches.find(b => String(b.id) === String(branchId))?.name?.toLowerCase() === row.branch?.toLowerCase()).map((row,index)=><tr key={row.source_sheet+row.period_label+row.branch+index} className="border-t border-slate-100"><td className="p-3 text-xs text-slate-500">{row.source_sheet || "Imported workbook"}</td><td className="p-3">{row.period_label}</td><td className="p-3">{row.branch}</td><td className="p-3 text-right font-semibold tabular-nums">{money(row.amount)}</td></tr>)}</tbody></table>{!workbookTips.length && <p className="p-4 text-sm text-slate-500">No separately recorded tip totals were detected in the imported workbook.</p>}</div>
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-[#f3f6f2] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="p-3">Worksheet</th><th className="p-3">Week</th><th className="p-3">Branch</th><th className="p-3 text-right">Tips detected</th></tr></thead><tbody>{visibleWorkbookTips.map((row,index)=><tr key={row.source_sheet+row.period_label+row.branch+index} className="border-t border-slate-100"><td className="p-3 text-xs text-slate-500">{row.source_sheet || "Imported workbook"}</td><td className="p-3">{row.period_label}</td><td className="p-3">{row.branch}</td><td className="p-3 text-right font-semibold tabular-nums">{money(row.amount)}</td></tr>)}</tbody></table>{!workbookTips.length && <p className="p-4 text-sm text-slate-500">No separately recorded tip totals were detected in the imported workbook.</p>}</div>
         <p className="mt-3 text-xs leading-5 text-slate-500">{workbookTipNotice} To allocate these totals, they must first be reviewed and posted into the accounting ledger as branch-level tip entries. The system will not guess individual staff shares.</p>
       </section>
       <section className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
