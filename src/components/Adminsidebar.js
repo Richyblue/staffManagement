@@ -3,9 +3,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBriefcase, faChartArea, faChartColumn, faUserFriends, faList,
   faQrcode, faBars, faTimes, faTable, faCalculator, faChevronDown,
-  faGaugeHigh, faFolderClosed, faWallet, faCalendarDays, faUsers
+  faGaugeHigh, faFolderClosed, faWallet, faCalendarDays, faUsers, faRightFromBracket
 } from "@fortawesome/free-solid-svg-icons";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const groups = [
   { title: "WORKFORCE", items: [
@@ -34,6 +34,15 @@ function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState({ WORKFORCE: true, OPERATIONS: true, "FINANCE & DATA": true });
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("intendedPath");
+    setMobileOpen(false);
+    navigate("/", { replace: true });
+  };
   const isActive = path => location.pathname === path || (path !== "/accounting" && path !== "/dashboard" && location.pathname.startsWith(path + "/"));
 
   const navLink = (item) => (
@@ -78,7 +87,7 @@ function AdminSidebar() {
             </div>
           ))}
         </nav>
-        <div className="border-t border-white/10 px-5 py-4"><p className="text-[10px] text-white/40">Secure administration workspace</p><p className="mt-1 text-[10px] font-semibold tracking-wider text-[#c9b17f]">LUXURY · CLARITY · CONTROL</p></div>
+        <div className="border-t border-white/10 px-4 py-4"><button type="button" onClick={handleLogout} className="mb-4 flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left text-sm font-semibold text-white/85 transition hover:border-[#c9b17f]/40 hover:bg-white/10 hover:text-white"><FontAwesomeIcon icon={faRightFromBracket} className="w-4 text-[#d9c49a]" /><span>Logout</span></button><p className="px-1 text-[10px] text-white/40">Secure administration workspace</p><p className="mt-1 px-1 text-[10px] font-semibold tracking-wider text-[#c9b17f]">LUXURY · CLARITY · CONTROL</p></div>
       </aside>
     </>
   );
