@@ -62,6 +62,8 @@ function GoogleSheets() {
   const [inspection, setInspection] = useState(null);
   const [inspectionLoading, setInspectionLoading] = useState(false);
   const [detectedWorksheet, setDetectedWorksheet] = useState("");
+  const [rawImport, setRawImport] = useState(null);
+  const [rawImportLoading, setRawImportLoading] = useState(false);
 
   const token = localStorage.getItem("token");
   const headers = useMemo(() => ({ Authorization: "Bearer " + token }), [token]);
@@ -126,6 +128,11 @@ function GoogleSheets() {
   }, [loadStatus]);
 
   useEffect(() => {
+    if (selectedId) loadRawImport(selectedId, selectedSpreadsheet?.worksheetName);
+    else setRawImport(null);
+  }, [selectedId, selectedSpreadsheet?.worksheetName, loadRawImport]);
+
+  useEffect(() => {
     if (selectedId) loadSelectedData(selectedId);
     else {
       setMappings([]);
@@ -151,6 +158,28 @@ function GoogleSheets() {
     }
   }, [searchParams, setSearchParams, loadStatus]);
 
+  const loadRawImport = useCallback(async (connectionId, worksheetName) => {
+    if (!connectionId) { setRawImport(null); return; }
+    setRawImportLoading(true);
+    try {
+      const response = await axios.get(API_ROOT + "/spreadsheets/" + connectionId + "/imported-data", { headers, params: worksheetName ? { worksheetName } : {} });
+      setRawImport(response.data.import || null);
+    } catch (err) {
+      if (err?.response?.status === 404) setRawImport(null);
+      else showError(err, "Unable to load imported spreadsheet data.");
+    } finally { setRawImportLoading(false); }
+  }, [headers]);
+
+  const importSpreadsheetAsIs = async () => {
+    if (!selectedId || !selectedSpreadsheet) return;
+    setBusy("raw-import"); setError(""); setNotice("");
+    try {
+      const response = await axios.post(API_ROOT + "/spreadsheets/" + selectedId + "/import-as-is", { worksheetName: selectedSpreadsheet.worksheetName }, { headers });
+      setRawImport(response.data.import || null);
+      setNotice(response.data.message || "Spreadsheet imported successfully.");
+    } catch (err) { showError(err, "Unable to import this worksheet."); }
+    finally { setBusy(""); }
+  };
   const connectGoogle = async () => {
     setBusy("connect");
     setError("");
@@ -444,6 +473,22 @@ function GoogleSheets() {
             </div>
           </section>
 
+          <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm md:p-6">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#9b8050]">Direct spreadsheet import</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Import data exactly as it is</h2><p className="mt-1 text-sm text-slate-500">Preserves original column order, headings and cell values. No field mapping or renaming.</p></div>
+              <button type="button" onClick={importSpreadsheetAsIs} disabled={!selectedId || !status?.connected || busy === "raw-import"} className="rounded-xl bg-[#1d4935] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#153b2a] disabled:cursor-not-allowed disabled:opacity-40">{busy === "raw-import" ? "Importing…" : rawImport ? "Refresh imported data" : "Import data as-is"}</button>
+            </div>
+            <p className="mt-3 rounded-xl bg-[#f7f8f5] p-3 text-xs leading-5 text-slate-600">This stores a separate copy of the selected worksheet. It does not update employee profiles or alter your Google Sheet. Imported content is available to authorised administrators.</p>
+            {rawImportLoading ? <p className="py-6 text-center text-sm text-slate-400">Loading saved spreadsheet data…</p> : rawImport ? (
+              <div className="mt-5">
+                <div className="mb-3 flex flex-wrap gap-2 text-xs text-slate-500"><span className="rounded-full bg-[#edf3ed] px-3 py-1">{rawImport.rowCount} rows</span><span className="rounded-full bg-[#edf3ed] px-3 py-1">{rawImport.columnCount} columns</span><span className="rounded-full bg-slate-100 px-3 py-1">Last imported: {formatDate(rawImport.importedAt)}</span></div>
+                <div className="max-h-[520px] overflow-auto rounded-xl border border-slate-200"><table className="w-full min-w-max border-collapse text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600"><tr>{(rawImport.headers || []).map((heading, index) => <th key={index} className="whitespace-nowrap border-b border-r border-slate-200 px-3 py-3 font-semibold">{heading === "" ? " " : String(heading)}</th>)}</tr></thead>
+                  <tbody>{(rawImport.rows || []).map((row, rowIndex) => rowIndex === Math.max(0, Number(selectedSpreadsheet?.headerRow || 1) - 1) ? null : <tr key={rowIndex} className="border-b border-slate-100 last:border-0">{Array.from({ length: rawImport.columnCount || 0 }, (_, colIndex) => <td key={colIndex} className="max-w-[280px] whitespace-nowrap border-r border-slate-100 px-3 py-2.5 text-slate-700">{row?.[colIndex] === undefined || row?.[colIndex] === null ? "" : String(row[colIndex])}</td>)}</tr>)}</tbody>
+                </table></div>
+              </div>
+            ) : <p className="py-6 text-center text-sm text-slate-400">No saved import yet. Select a spreadsheet and click Import data as-is.</p>}
+          </section>
           <section id="spreadsheet-mapping" className="scroll-mt-6 rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm md:p-6">
             <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center">
               <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#9b8050]">Field configuration</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Column mapping</h2><p className="mt-1 text-sm text-slate-500">{selectedSpreadsheet ? selectedSpreadsheet.spreadsheetName || "Selected spreadsheet" : "Select a registered spreadsheet to configure mappings."}</p></div>
