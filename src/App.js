@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Route, Routes, } from "react-router-dom";
 import './App.css';
 import './index.css';
-import Home from './pages/Home';
+import Dashboard from './pages/Dashboard';
 import Login from './auth/login';
 import Datas from './pages/Datas';
 import ProtectedRoute from './ProtectedRoute';
@@ -40,7 +40,8 @@ function App() {
     <div className="App">
       <Routes>
       <Route path="/" element={<Login />} />
-      <Route path='/home' element={<ProtectedRoute><Home /></ProtectedRoute>}/>
+      <Route path='/home' element={<ProtectedRoute><Dashboard /></ProtectedRoute>}/>
+      <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>}/>
       <Route path='/alldata' element={<ProtectedRoute><Datas /></ProtectedRoute>}/>
       <Route path='/suspended' element={<ProtectedRoute><Suspended /></ProtectedRoute>}/>
       <Route path='/inventory' element={<ProtectedRoute><Inventory /></ProtectedRoute>}/>
