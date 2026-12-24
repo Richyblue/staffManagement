@@ -48,6 +48,12 @@ export default function AccountingWorkbookReview() {
     } finally { setBusy(false); }
   };
 
+  useEffect(() => {
+    if (!loading && connectionId) runPreview();
+  // Automatically analyse the initially selected workbook and any newly selected workbook.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connectionId, loading]);
+
   const rows = preview?.rows || [];
   const eligibleRows = rows.filter(row => row.review_status === "eligible_draft" && row.source_key);
   const commitDrafts = async () => {
@@ -82,7 +88,7 @@ export default function AccountingWorkbookReview() {
     <main className="min-w-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-[1600px] space-y-6 p-4 md:p-8">
         <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#dce4dc] pb-5">
-          <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b8050]">Accounting controls · Phase 8</p><h1 className="mt-2 text-3xl font-semibold text-[#183b2d]">Workbook reconciliation</h1><p className="mt-2 max-w-3xl text-sm text-slate-500">Parse the dedicated finance worksheets, inspect source references and resolve exceptions before any ledger import.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b8050]">Accounting controls · Phase 8</p><h1 className="mt-2 text-3xl font-semibold text-[#183b2d]">Workbook reconciliation</h1><p className="mt-2 max-w-3xl text-sm text-slate-500">Automatically detect financial worksheet layouts, inspect source references and resolve exceptions before any ledger import.</p></div>
           <div className="flex flex-wrap gap-2"><Link to="/accounting" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">← Accounting dashboard</Link><Link to="/accounting/import" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Generic import</Link></div>
         </header>
 
@@ -104,6 +110,11 @@ export default function AccountingWorkbookReview() {
         </section>
 
         {preview && <>
+          <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold text-[#183b2d]">Automatic workbook detection</h2><p className="mt-1 text-xs text-slate-500">The system identifies financial headings, columns and worksheet layouts without manual column mapping.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{preview.detections?.length || 0} worksheet(s) detected</span></div>
+            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">{(preview.detections || []).map((item,index)=><div key={item.worksheet+index} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><div className="font-semibold text-slate-800">{item.worksheet}</div><div className="mt-1 text-xs text-slate-600">Method: {item.method?.replaceAll("_"," ")} · Confidence: {item.confidence}</div><div className="mt-1 text-xs text-slate-500">{item.records_detected} records · {item.detected_fields?.join(", ") || "Recognised layout"}</div></div>)}</div>
+            <p className="mt-3 text-xs text-slate-500">Workbooks are analysed automatically when selected. Detection does not post entries or silently assume missing values are zero.</p>
+          </section>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {[["Parsed records",counts.total],["Eligible daily rows",counts.eligible],["Reconciliation-only",counts.reconciliation],["Unmatched branches",counts.unmatched],["Missing open periods",counts.noPeriod],["Parser warnings",counts.issues]].map(([label,value]) => <div key={label} className="rounded-2xl border border-[#dce5dc] bg-white p-4 shadow-sm"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-[#183b2d]">{value}</p></div>)}
           </section>
