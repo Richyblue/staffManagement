@@ -2,13 +2,17 @@ import axios from 'axios';
 
 const API_BASE_URL =process.env.REACT_APP_BASE_URL; // Replace with your API base URL
 
-// Register API
+// Administrator-only account registration API
 export const registerUser = async (userData) => {
     try {
-        const response = await axios.post(`${API_BASE_URL}register`, userData);
+        const token = localStorage.getItem('token');
+        const response = await axios.post(`${API_BASE_URL}api/v1/register`, userData, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
         return response.data;
     } catch (error) {
-        throw error.response?.data || error.message;
+        const message = error.response?.data?.message || error.message || 'Account registration failed.';
+        throw new Error(message);
     }
 };
 
