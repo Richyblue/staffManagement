@@ -72,7 +72,7 @@ function AdminSidebar() {
       item: "Accounting",
       icon: faCalculator,
       for: "accounting-toggle",
-      subitem: [{ name: "Accounting Dashboard", link: "/accounting" }, { name: "Staff Tips & Payouts", link: "/accounting/staff-tips" }],
+      subitem: [{ name: "Accounting Dashboard", link: "/accounting" }, { name: "Staff Tips & Payouts", link: "/accounting/staff-tips" }, { name: "Audit Trail", link: "/accounting/audit-trail" }],
     },
     {
       item: "Integrations",
