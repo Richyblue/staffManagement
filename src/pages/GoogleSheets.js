@@ -176,8 +176,10 @@ function GoogleSheets() {
     try {
       const worksheetName = detectedWorksheet || selectedSpreadsheet.worksheetName;
       const response = await axios.post(API_ROOT + "/spreadsheets/" + selectedId + "/import-as-is", { worksheetName }, { headers });
-      setRawImport(response.data.import || null);
-      setNotice(response.data.message || "Spreadsheet imported successfully.");
+      const importedWorksheets = response.data.imports || (response.data.import ? [response.data.import] : []);
+      setRawImport(importedWorksheets[0] || null);
+      setNotice(response.data.message || ("Successfully saved " + importedWorksheets.length + " worksheet(s)."));
+      await loadStatus();
     } catch (err) { showError(err, "Unable to import this worksheet."); }
     finally { setBusy(""); }
   };
