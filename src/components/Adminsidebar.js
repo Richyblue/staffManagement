@@ -69,6 +69,12 @@ function AdminSidebar() {
       subitem: [{ name: "Settings", link: "/qrcode" }],
     },
     {
+      item: "Accounting",
+      icon: faCalculator,
+      for: "accounting-toggle",
+      subitem: [{ name: "Accounting Dashboard", link: "/accounting" }],
+    },
+    {
       item: "Integrations",
       icon: faTable,
       for: "integrations-toggle",
