@@ -17,7 +17,7 @@ const TYPES = [
 const money = value => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 }).format(Number(value || 0));
 const today = () => new Date().toISOString().slice(0, 10);
 
-function Accounting() {
+function Accounting({ embedded = false }) {
   const token = localStorage.getItem("token");
   const headers = useMemo(() => ({ Authorization: "Bearer " + token }), [token]);
   const [branches, setBranches] = useState([]);
@@ -138,8 +138,8 @@ function Accounting() {
     finally { setBusy(false); }
   };
 
-  return <div className="flex min-h-screen bg-[#f4f6f3] text-slate-800">
-    <AdminSidebar />
+  return <div className={embedded ? "w-full bg-[#f5f7f4] text-slate-800" : "flex min-h-screen bg-[#f4f6f3] text-slate-800"}>
+    {!embedded && <AdminSidebar />}
     <main className="min-w-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-[1600px] space-y-6 p-4 md:p-8">
         <header className="flex flex-col justify-between gap-4 border-b border-[#dce4dc] pb-6 md:flex-row md:items-end">
