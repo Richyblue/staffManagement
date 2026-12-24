@@ -21,6 +21,9 @@ function Accounting() {
   const [periods, setPeriods] = useState([]);
   const [entries, setEntries] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [sourceAnalysis, setSourceAnalysis] = useState(null);
+  const [sourceLoading, setSourceLoading] = useState(true);
+  const [sourceError, setSourceError] = useState("");
   const [periodId, setPeriodId] = useState("");
   const [branchId, setBranchId] = useState("");
   const [from, setFrom] = useState("");
@@ -60,6 +63,26 @@ function Accounting() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    let active = true;
+    const loadSourceAnalysis = async () => {
+      setSourceLoading(true);
+      setSourceError("");
+      try {
+        const response = await request("get", "/workbook/auto-analysis");
+        if (active) setSourceAnalysis(response.data || null);
+      } catch (err) {
+        if (active) setSourceError(err?.response?.data?.message || "Unable to automatically load imported spreadsheet data.");
+      } finally {
+        if (active) setSourceLoading(false);
+      }
+    };
+    loadSourceAnalysis();
+    return () => { active = false; };
+  }, [request]);
+
+
+
   const totals = summary?.totals || {};
   const selectedPeriod = periods.find(p => String(p.id) === String(periodId));
   const fmtDate = value => value ? new Date(value + "T00:00:00").toLocaleDateString() : "—";
@@ -97,6 +120,27 @@ function Accounting() {
           <div><p className="text-xs font-bold uppercase tracking-[0.24em] text-[#9b8050]">Finance & controls</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#183b2d] md:text-4xl">Accounting</h1><p className="mt-2 text-sm text-slate-500">Branch performance, company share, verified collections and controlled ledger entries.</p></div>
           <div className="flex flex-wrap gap-2"><Link to="/accounting/audit-trail" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Audit trail</Link><Link to="/accounting/staff-tips" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Staff tips & payouts</Link><Link to="/accounting/import" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Import spreadsheet</Link><Link to="/accounting/workbook-review" className="rounded-xl border border-[#1d4935] bg-[#1d4935] px-4 py-2.5 text-sm font-semibold text-white">Automatic spreadsheet analysis</Link><button onClick={load} disabled={loading} className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Refresh</button><button onClick={() => setShowPeriod(true)} className="rounded-xl border border-[#1d4935] px-4 py-2.5 text-sm font-semibold text-[#1d4935]">New period</button><button onClick={() => setShowEntry(true)} className="rounded-xl bg-[#1d4935] px-4 py-2.5 text-sm font-semibold text-white">＋ Add entry</button></div>
         </header>
+
+        <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9b8050]">Live source connection</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Automatically detected spreadsheet data</h2><p className="mt-1 text-sm text-slate-500">Loaded from saved Google Sheets imports linked to your administrator account whenever this dashboard opens.</p></div>
+            <Link to="/accounting/workbook-review" className="rounded-xl border border-[#cbd8cd] px-4 py-2 text-sm font-semibold text-[#234735]">Detailed review</Link>
+          </div>
+          {sourceLoading ? <p className="mt-4 text-sm text-slate-500">Loading imported workbook data…</p> :
+            sourceError ? <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{sourceError}</p> :
+            !sourceAnalysis?.has_data ? <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{sourceAnalysis?.notice || "No imported spreadsheets found."} <Link className="font-semibold text-[#1d4935] underline" to="/integrations">Connect or import a spreadsheet</Link></div> :
+            <>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[["Workbooks",sourceAnalysis.workbooks?.length||0],["Worksheets analysed",sourceAnalysis.worksheet_count||0],["Detected records",sourceAnalysis.parsed_count||0],["Reconciliation warnings",(sourceAnalysis.reconciliation?.issues||[]).length]].map(([label,value])=><div key={label} className="rounded-xl bg-[#f5f8f4] p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{Number(value).toLocaleString()}</p></div>)}
+              </div>
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                <div><h3 className="mb-2 text-sm font-semibold text-[#183b2d]">Imported workbooks</h3><div className="space-y-2">{(sourceAnalysis.workbooks||[]).map(book=><div key={book.connection_id} className="rounded-xl border border-slate-100 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-slate-700">{book.spreadsheet_name}</span><span className="text-xs text-slate-500">{book.connection_status}</span></div><p className="mt-1 text-xs text-slate-500">{book.worksheet_count} worksheets · {book.parsed_count} detected records · Imported {book.imported_at ? new Date(book.imported_at).toLocaleString() : "—"}</p></div>)}</div></div>
+                <div><h3 className="mb-2 text-sm font-semibold text-[#183b2d]">Detected worksheet structures</h3><div className="max-h-52 space-y-2 overflow-y-auto">{(sourceAnalysis.detections||[]).map((item,index)=><div key={item.worksheet+index} className="rounded-xl border border-slate-100 p-3"><div className="font-medium text-slate-700">{item.worksheet}</div><p className="mt-1 text-xs text-slate-500">{item.method} · {item.confidence} confidence · {item.records_detected} records</p></div>)}</div></div>
+              </div>
+              {(sourceAnalysis.reconciliation?.weekly||[]).length>0 && <div className="mt-4 overflow-x-auto"><h3 className="mb-2 text-sm font-semibold text-[#183b2d]">Source workbook reconciliation (not posted ledger totals)</h3><table className="w-full min-w-[650px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="p-2">Period</th><th className="p-2">Branch</th><th className="p-2 text-right">Gross work</th><th className="p-2 text-right">Commission</th><th className="p-2 text-right">Expected share</th><th className="p-2 text-right">Collection variance</th></tr></thead><tbody>{sourceAnalysis.reconciliation.weekly.slice(0,12).map((item,index)=><tr key={item.period_label+item.branch+index} className="border-t border-slate-100"><td className="p-2">{item.period_label}</td><td className="p-2">{item.branch}</td><td className="p-2 text-right">{money(item.work)}</td><td className="p-2 text-right">{money(item.commission)}</td><td className="p-2 text-right font-semibold">{money(item.expected_company_share)}</td><td className="p-2 text-right">{money(item.collection_variance)}</td></tr>)}</tbody></table></div>}
+              <p className="mt-3 text-xs leading-5 text-slate-500">{sourceAnalysis.notice} Source workbook figures are kept separate from official posted ledger totals to prevent double counting.</p>
+            </>}
+        </section>
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
