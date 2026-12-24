@@ -98,7 +98,7 @@ function AccountingStaffTips() {
     return aliases[key] || key;
   };
   const normalizeWeek = value => {
-    const match = String(value || "").match(/week\\s*(\\d+)/i);
+    const match = String(value || "").match(/week\s*(\d+)/i);
     if (!match) return String(value || "Unlabelled period");
     const number = Number(match[1]);
     const words = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty"];
