@@ -18,6 +18,7 @@ const Login = () => {
     try {
       const data = await loginUser({ username, password });
       localStorage.setItem("token", data.token);
+      localStorage.setItem("role", data.role || "");
       const intendedPath = localStorage.getItem("intendedPath") || "/home";
       localStorage.removeItem("intendedPath");
       navigate(intendedPath);
