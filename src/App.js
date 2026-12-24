@@ -49,7 +49,8 @@ function App() {
       <Route path='/files' element={<ProtectedRoute><Files /></ProtectedRoute>}/>
       <Route path='/leave' element={<ProtectedRoute><Leave /></ProtectedRoute>}/>
       <Route path='/integrations' element={<ProtectedRoute><GoogleSheets /></ProtectedRoute>}/>
-      <Route path='/spreadsheet-data' element={<ProtectedRoute><ImportedSheets /></ProtectedRoute}/>\n      <Route path='/accounting' element={<ProtectedRoute><Accounting /></ProtectedRoute>}/>
+      <Route path='/spreadsheet-data' element={<ProtectedRoute><ImportedSheets /></ProtectedRoute}/>
+      <Route path='/accounting' element={<ProtectedRoute><Accounting /></ProtectedRoute>}/>
       <Route path='/accounting/import' element={<ProtectedRoute><AccountingImport /></ProtectedRoute>}/>
       <Route path='/accounting/workbook-review' element={<ProtectedRoute><AccountingWorkbookReview /></ProtectedRoute>}/>
       <Route path='/accounting/staff-tips' element={<ProtectedRoute><AccountingStaffTips /></ProtectedRoute>}/>
