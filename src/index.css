@@ -115,3 +115,63 @@ main .hover\\:bg-green-700:hover, main .hover\\:bg-emerald-700:hover { backgroun
   main table { min-width: 720px; }
   main .overflow-x-auto { -webkit-overflow-scrolling: touch; }
 }
+
+
+/* Legacy module migration layer: preserve markup and behavior while modernizing surfaces */
+h2.font-bold[class*="bg-white"] {
+  position: relative;
+  margin: 0 !important;
+  padding: 24px 28px !important;
+  color: var(--lux-forest) !important;
+  background: linear-gradient(110deg, #ffffff 0%, #f8faf7 100%) !important;
+  border-bottom: 1px solid var(--lux-line);
+  box-shadow: 0 8px 24px rgba(16,45,35,.035) !important;
+  font-size: clamp(1.35rem, 2vw, 1.8rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em;
+}
+button.bg-blue-600, a.bg-blue-600,
+button.bg-indigo-600, a.bg-indigo-600 {
+  background: var(--lux-forest) !important;
+  color: #fff !important;
+  border: 1px solid #244e3d !important;
+  border-radius: 11px !important;
+  box-shadow: 0 6px 16px rgba(16,45,35,.12);
+  font-weight: 650;
+}
+button.bg-blue-600:hover, a.bg-blue-600:hover,
+button.bg-indigo-600:hover, a.bg-indigo-600:hover {
+  background: var(--lux-forest-deep) !important;
+  box-shadow: 0 9px 20px rgba(16,45,35,.18);
+}
+button.bg-red-600, button.bg-rose-600 {
+  border-radius: 11px !important;
+  font-weight: 650;
+}
+.flex.h-screen.bg-gray-100, .min-h-screen.bg-gray-100 {
+  background: var(--lux-canvas) !important;
+}
+.flex.h-screen.bg-gray-100 > .flex.flex-col.flex-1,
+.flex.h-screen.bg-gray-100 > div.flex.flex-col.flex-1 {
+  min-width: 0;
+  background: var(--lux-canvas);
+}
+.flex.h-screen.bg-gray-100 .p-6.shadow-xl.bg-white,
+.flex.h-screen.bg-gray-100 .bg-white.shadow-lg,
+.flex.h-screen.bg-gray-100 .shadow-xl.bg-white {
+  border: 1px solid var(--lux-line);
+  border-radius: 18px;
+  box-shadow: var(--lux-shadow) !important;
+}
+.flex.h-screen.bg-gray-100 .bg-gray-800,
+.flex.h-screen.bg-gray-100 .bg-gray-900 {
+  background: var(--lux-forest-deep) !important;
+}
+.flex.h-screen.bg-gray-100 .text-gray-600 { color: #53685b !important; }
+.flex.h-screen.bg-gray-100 .text-blue-600 { color: var(--lux-forest) !important; }
+main .rounded-xl, main .rounded-2xl { border-radius: 15px; }
+@media (max-width: 767px) {
+  .flex.h-screen.bg-gray-100 { min-height: 100vh; height: auto !important; }
+  .flex.h-screen.bg-gray-100 > div.flex.flex-col.flex-1 { width: 100%; }
+  h2.font-bold[class*="bg-white"] { padding: 20px 18px !important; }
+}
