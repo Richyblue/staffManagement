@@ -45,29 +45,49 @@ function ImportedSheets() {
   }, [imports]);
 
   const analysis = useMemo(() => {
-    if (!selected) return { dataRows: 0, blankCells: 0, numericColumns: [], textColumns: [] };
+    if (!selected) return { dataRows: 0, blankCells: 0, numericColumns: [], textColumns: [], businessMetrics: [], domain: "General" };
     const headers = selected.headers || [];
     const rows = selected.rows || [];
-    const isHeader = (row) => Array.isArray(row) && headers.length > 0 &&
-      headers.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim());
-    const bodyRows = rows.filter((row) => !isHeader(row) && Array.isArray(row));
-    const width = Number(selected.columnCount || 0);
+    const headerIndex = rows.findIndex((row) => Array.isArray(row) && headers.length > 0 &&
+      headers.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim()));
+    const bodyRows = rows.filter((row, index) => Array.isArray(row) && index !== headerIndex);
+    const width = Math.max(Number(selected.columnCount || 0), headers.length);
     let blankCells = 0;
     const numericColumns = [];
     const textColumns = [];
+    const businessMetrics = [];
+    const headerText = headers.join(" ").toLowerCase();
+    const domain = /stock|inventory|item|product|qty|quantity|warehouse/.test(headerText) ? "Stock & Inventory"
+      : /expense|cost|spend|purchase|vendor|supplier/.test(headerText) ? "Expenses & Procurement"
+      : /sales|revenue|invoice|customer|receipt|turnover/.test(headerText) ? "Sales & Revenue"
+      : /attendance|clock.?in|clock.?out|present|absent|shift/.test(headerText) ? "Attendance"
+      : /salary|payroll|wage|allowance|deduction|commission/.test(headerText) ? "Payroll & Compensation"
+      : /staff|employee|department|designation/.test(headerText) ? "Staff Records" : "General";
+    const numberFrom = (value) => {
+      if (value === null || value === undefined) return null;
+      const raw = String(value).trim();
+      if (!raw || /^(—|-|n\/a)$/i.test(raw)) return null;
+      const cleaned = raw.replace(/[₦$£€,\\s%]/g, "");
+      if (!/^-?\\d+(\\.\\d+)?$/.test(cleaned)) return null;
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
     for (let column = 0; column < width; column += 1) {
       const values = bodyRows.map((row) => row[column]);
       const nonEmpty = values.map((value) => value === null || value === undefined ? "" : String(value).trim()).filter(Boolean);
       blankCells += values.length - nonEmpty.length;
-      const parsed = nonEmpty.map((value) => {
-        const cleaned = String(value).replace(/[,₦$£€%\\s]/g, "");
-        return cleaned !== "" && /^-?\\d+(\\.\\d+)?$/.test(cleaned) ? Number(cleaned) : null;
-      });
-      const numbers = parsed.filter((value) => value !== null && Number.isFinite(value));
+      const numbers = nonEmpty.map(numberFrom).filter((value) => value !== null);
       const label = String(headers[column] || "Column " + (column + 1));
-      if (numbers.length >= 2 && numbers.length / Math.max(nonEmpty.length, 1) >= 0.7) {
+      const key = label.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const numericRatio = numbers.length / Math.max(nonEmpty.length, 1);
+      const looksLikeIdentifier = /(^| )(id|code|phone|mobile|account|serial|s n|no|number|year|week)( |$)/.test(key);
+      if (numbers.length >= 2 && numericRatio >= 0.7 && !looksLikeIdentifier) {
         const sum = numbers.reduce((total, value) => total + value, 0);
-        numericColumns.push({ label, count: numbers.length, sum, average: sum / numbers.length, min: Math.min(...numbers), max: Math.max(...numbers) });
+        const metric = { label, count: numbers.length, sum, average: sum / numbers.length, min: Math.min(...numbers), max: Math.max(...numbers) };
+        numericColumns.push(metric);
+        if (/qty|quantity|units|pieces|items|stock|balance|available/.test(key)) businessMetrics.push({ label, kind: "Quantity total", value: sum, format: "number" });
+        else if (/amount|total|sales|revenue|price|cost|expense|paid|payment|value|salary|wage|commission|profit/.test(key)) businessMetrics.push({ label, kind: "Financial total", value: sum, format: "currency" });
+        else if (/discount|rate|percent|margin/.test(key)) businessMetrics.push({ label, kind: "Rate / percentage total", value: sum, format: "number" });
       } else if (nonEmpty.length) {
         const counts = new Map();
         nonEmpty.forEach((value) => counts.set(String(value), (counts.get(String(value)) || 0) + 1));
@@ -75,7 +95,7 @@ function ImportedSheets() {
         textColumns.push({ label, count: nonEmpty.length, unique: counts.size, topValues });
       }
     }
-    return { dataRows: bodyRows.length, blankCells, numericColumns, textColumns };
+    return { dataRows: bodyRows.length, blankCells, numericColumns, textColumns, businessMetrics, domain };
   }, [selected]);
 
   const formatDate = (value) => value ? new Date(value).toLocaleString() : "—";
