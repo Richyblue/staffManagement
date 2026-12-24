@@ -67,8 +67,8 @@ function ImportedSheets() {
         if (!key || /(^| )(id|code|phone|mobile|account|serial|number|year)( |$)/.test(key)) return;
         const values = body.map((row) => row[column]).filter((value) => value !== null && value !== undefined && String(value).trim() !== "");
         const numbers = values.map((value) => {
-          const raw = String(value).trim().replace(/[₦$£€,\\s%]/g, "");
-          return /^-?\\d+(\\.\\d+)?$/.test(raw) ? Number(raw) : null;
+          const raw = String(value).trim().replace(/[₦$£€,\s%]/g, "");
+          return /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : null;
         }).filter((value) => value !== null && Number.isFinite(value));
         if (numbers.length < 2 || numbers.length / Math.max(values.length, 1) < 0.7) return;
         if (!/(qty|quantity|units|pieces|items|stock|balance|available|amount|total|sales|revenue|price|cost|expense|paid|payment|value|salary|wage|commission|profit)/.test(key)) return;
@@ -110,8 +110,8 @@ function ImportedSheets() {
       if (value === null || value === undefined) return null;
       const raw = String(value).trim();
       if (!raw || /^(—|-|n\/a)$/i.test(raw)) return null;
-      const cleaned = raw.replace(/[₦$£€,\\s%]/g, "");
-      if (!/^-?\\d+(\\.\\d+)?$/.test(cleaned)) return null;
+      const cleaned = raw.replace(/[₦$£€,\s%]/g, "");
+      if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
       const parsed = Number(cleaned);
       return Number.isFinite(parsed) ? parsed : null;
     };
@@ -136,7 +136,7 @@ function ImportedSheets() {
         else if (isBusinessFinancial) businessMetrics.push({ label, kind: "Financial total", value: sum, format: "currency" });
         else if (isBusinessRate) businessMetrics.push({ label, kind: "Rate / percentage total", value: sum, format: "number" });
       } else if (nonEmpty.length && !looksLikeIdentifier &&
-          !/^column\\s+\\d+$/i.test(label) &&
+          !/^column\s+\d+$/i.test(label) &&
           /^(item|product|category|department|staff|employee|status|payment method|supplier|vendor|branch|service|customer|location|type|description|name)$/i.test(label) &&
           new Set(nonEmpty).size >= 2 && new Set(nonEmpty).size <= Math.min(12, Math.max(4, Math.ceil(bodyRows.length * 0.35)))) {
         const counts = new Map();
