@@ -71,7 +71,10 @@ function AdminSidebar() {
       item: "Integrations",
       icon: faTable,
       for: "integrations-toggle",
-      subitem: [{ name: "Google Sheets", link: "/integrations" }],
+      subitem: [
+        { name: "Google Sheets", link: "/integrations" },
+        { name: "Imported Spreadsheet Data", link: "/spreadsheet-data" }
+      ],
     },
   ];
 
