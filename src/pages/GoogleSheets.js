@@ -58,7 +58,10 @@ function GoogleSheets() {
   const [selectedJobId, setSelectedJobId] = useState("");
   const [logsTruncated, setLogsTruncated] = useState(false);
   const [logsLoading, setLogsLoading] = useState(false);
-  const [mappingLoading, setMappingLoading] = useState(false);\n  const [inspection, setInspection] = useState(null);\n  const [inspectionLoading, setInspectionLoading] = useState(false);\n  const [detectedWorksheet, setDetectedWorksheet] = useState("");
+  const [mappingLoading, setMappingLoading] = useState(false);
+  const [inspection, setInspection] = useState(null);
+  const [inspectionLoading, setInspectionLoading] = useState(false);
+  const [detectedWorksheet, setDetectedWorksheet] = useState("");
 
   const token = localStorage.getItem("token");
   const headers = useMemo(() => ({ Authorization: "Bearer " + token }), [token]);
@@ -450,7 +453,8 @@ function GoogleSheets() {
             <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center">
               <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#9b8050]">Field configuration</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Column mapping</h2><p className="mt-1 text-sm text-slate-500">{selectedSpreadsheet ? selectedSpreadsheet.spreadsheetName || "Selected spreadsheet" : "Select a registered spreadsheet to configure mappings."}</p></div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={inspectSelectedSpreadsheet} disabled={!selectedId || inspectionLoading || mappingLoading} className="inline-flex items-center gap-2 rounded-xl border border-[#9bb7a0] bg-[#f1f6f1] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#e8f0e8] disabled:opacity-40"><FontAwesomeIcon icon={faRotate} /> {inspectionLoading ? "Detecting…" : "Auto-detect spreadsheet"}</button>\n                <button onClick={addMapping} disabled={!selectedId || mappingLoading || mappings.length >= 40} className="inline-flex items-center gap-2 rounded-xl border border-[#cbd8cd] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#f7faf7] disabled:opacity-40"><FontAwesomeIcon icon={faPlus} /> Add column</button>
+                <button onClick={inspectSelectedSpreadsheet} disabled={!selectedId || inspectionLoading || mappingLoading} className="inline-flex items-center gap-2 rounded-xl border border-[#9bb7a0] bg-[#f1f6f1] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#e8f0e8] disabled:opacity-40"><FontAwesomeIcon icon={faRotate} /> {inspectionLoading ? "Detecting…" : "Auto-detect spreadsheet"}</button>
+                <button onClick={addMapping} disabled={!selectedId || mappingLoading || mappings.length >= 40} className="inline-flex items-center gap-2 rounded-xl border border-[#cbd8cd] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#f7faf7] disabled:opacity-40"><FontAwesomeIcon icon={faPlus} /> Add column</button>
                 <button onClick={saveMappings} disabled={!selectedId || !mappings.length || busy === "mappings" || mappingLoading} className="rounded-xl bg-[#1d4935] px-4 py-2 text-sm font-semibold text-white hover:bg-[#153b2a] disabled:opacity-40">{busy === "mappings" ? "Saving…" : "Save mapping"}</button>
               </div>
             </div>
