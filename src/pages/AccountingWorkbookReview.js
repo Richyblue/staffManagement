@@ -44,7 +44,7 @@ export default function AccountingWorkbookReview() {
       setPreview(response.data);
       setNotice("Workbook parsed for review only. No accounting entries have been created.");
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to parse this workbook. Confirm the backend Phase 6 update is deployed.");
+      setError(err.response?.data?.message || "Unable to parse this workbook. Confirm the backend Phase 9 update is deployed.");
     } finally { setBusy(false); }
   };
 
