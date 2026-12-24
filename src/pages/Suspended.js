@@ -348,20 +348,20 @@ const Suspended = () => {
 
             {/* Modal */}
             {isModalOpen && selectedStaff && (
-                <div className="fixed inset-0 bg-gray-800 bg-opacity-75 fle items-center justify-center overflow-y-auto z-50">
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-6xl mx-auto grid lg:grid-cols-2 gap-4 ">
+                <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[#0b1c15]/75 p-3 backdrop-blur-sm md:p-6">
+                    <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 overflow-hidden rounded-3xl border border-white/60 bg-[#f7f9f6] p-4 shadow-[0_30px_100px_rgba(0,0,0,.28)] md:grid-cols-2 md:gap-5 md:p-6 ">
 
 
                         {/* Right section */}
-                        <div className="w- p-4  border shadow-md">
-                            <h2 className="font-bold sm:text-2xl bg-green-800 text-white"><FontAwesomeIcon icon={faUserCircle} /> Personal Information</h2>
+                        <div className="min-w-0 rounded-2xl border border-[#e2e9e2] bg-white p-5 shadow-[0_8px_28px_rgba(16,45,35,.05)]">
+                            <h2 className="mb-4 rounded-xl border border-[#d9e5da] bg-[#edf3ed] px-4 py-3 text-sm font-bold tracking-wide text-[#173f31]"><FontAwesomeIcon icon={faUserCircle} /> Personal Information</h2>
                             <img src="../image/54.png" alt="Staff profile" className="rounded-full items-center w-40 lg:ml-40 border-white-700 shadow-xl border-8" />
 
                             <div className=" mt-10">
-                                <h2 className="font-bold sm:text-2xl  bg-gray-500 text-white rounded-sm"><FontAwesomeIcon icon={faUserCircle} /> {selectedStaff.first_name} {selectedStaff.last_name}</h2>
+                                <h2 className="rounded-xl bg-[#173f31] px-4 py-3 text-xl font-bold tracking-tight text-white"><FontAwesomeIcon icon={faUserCircle} /> {selectedStaff.first_name} {selectedStaff.last_name}</h2>
                                 <h2 className="font-semibold">{selectedStaff.role}</h2>
                             </div>
-                            <div className="grid lg:grid-cols-2 gap-3 mt-7 justify-start">
+                            <div className="grid grid-cols-1 gap-x-5 gap-y-3 mt-5 sm:grid-cols-2">
                                 <h2 className="font-bold sm:text-lg text-left"> <FontAwesomeIcon icon={faEnvelope} /> Email Address</h2>
                                 <h2 className="text-left">{selectedStaff.email}</h2>
 
@@ -384,8 +384,8 @@ const Suspended = () => {
                         </div>
 
                         {/* Left section */}
-                        <div className="w-full p-4  border shadow-md">
-                            <h2 className="font-bold sm:text-2xl bg-blue-800 text-white"><FontAwesomeIcon icon={faRefresh} /> Leave Information</h2>
+                        <div className="min-w-0 rounded-2xl border border-[#e2e9e2] bg-white p-5 shadow-[0_8px_28px_rgba(16,45,35,.05)]">
+                            <h2 className="mb-4 rounded-xl border border-[#d9e5da] bg-[#edf3ed] px-4 py-3 text-sm font-bold tracking-wide text-[#173f31]"><FontAwesomeIcon icon={faRefresh} /> Leave Information</h2>
                             <hr />
 
 
@@ -409,7 +409,7 @@ const Suspended = () => {
 
 
                                 
-                                        <div  className="mb-4 grid lg:grid-cols-2 gap-3 mt-7 justify-start">
+                                        <div  className="mb-4 grid grid-cols-1 gap-x-5 gap-y-3 mt-5 sm:grid-cols-2">
                                     
 
 
@@ -435,7 +435,7 @@ const Suspended = () => {
 
 
                         <div className="w-full p-4  border shadow-md">
-                            <h2 className="font-bold sm:text-2xl bg-yellow-600 text-white"><FontAwesomeIcon icon={faInfoCircle} />  Suspension Information</h2>
+                            <h2 className="mb-4 rounded-xl border border-[#eadfc8] bg-[#f8f3e9] px-4 py-3 text-sm font-bold tracking-wide text-[#795f32]"><FontAwesomeIcon icon={faInfoCircle} />  Suspension Information</h2>
                             <hr />
 
 
@@ -446,7 +446,7 @@ const Suspended = () => {
                         </div>
                         <button
                             onClick={toggleModal}
-                            className="mt-4 w-full bg-gray-300 text-gray-700 p-2 rounded hover:bg-gray-400 transition"
+                            className="mt-4 w-full rounded-xl border border-[#dce5dc] bg-white px-4 py-3 font-semibold text-[#173f31] transition hover:bg-[#edf3ed]"
                         >
                             Cancel
                         </button>
