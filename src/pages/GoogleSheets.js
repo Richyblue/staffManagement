@@ -234,11 +234,6 @@ function GoogleSheets() {
 
   const saveMappings = async () => {
     if (!selectedId) return;
-    if (!mappings.some((mapping) => mapping.targetField === "employee_code" && mapping.isEnabled)) {
-      setError("An enabled Employee ID mapping is required to match existing staff safely.");
-      setNotice("");
-      return;
-    }
     setBusy("mappings");
     setError("");
     setNotice("");
@@ -296,8 +291,12 @@ function GoogleSheets() {
         worksheetName: worksheet.title,
         headerRow: worksheet.headerRow
       }, { headers });
-      const response = await axios.put(API_ROOT + "/spreadsheets/" + selectedId + "/mappings", { mappings }, { headers });
-      setNotice(response.data.message || "Detected worksheet and column mappings applied successfully.");
+      if (mappings.length) {
+        await axios.put(API_ROOT + "/spreadsheets/" + selectedId + "/mappings", { mappings }, { headers });
+        setNotice("Worksheet settings applied and " + mappings.length + " column mapping(s) saved. Employee ID is optional for setup; syncing requires a safe matching key.");
+      } else {
+        setNotice("Worksheet detected and settings applied. No supported staff fields were found in this sheet. Add at least one permitted column to create an import mapping. Bank account details are excluded for security.");
+      }
       await loadStatus();
       await loadSelectedData(selectedId);
     } catch (err) {
