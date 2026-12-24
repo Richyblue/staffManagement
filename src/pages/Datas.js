@@ -744,6 +744,15 @@ const Datas = () => {
                     transition={{ duration: 0.3, ease: "easeInOut" }} // Smooth animation
                     >
 
+                        <div className="col-span-full flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e9e2] pb-4">
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a88b56]">Staff profile · Confidential</p>
+                                <h2 className="mt-1 text-xl font-bold tracking-tight text-[#173f31]">{selectedStaff.first_name} {selectedStaff.last_name}</h2>
+                                <p className="mt-1 text-xs text-slate-500">{selectedStaff.role || "Staff member"} · {selectedStaff.employee_code || "Employee ID not recorded"}</p>
+                            </div>
+                            <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close staff profile" className="rounded-xl border border-[#dce5dc] bg-white px-4 py-2 text-sm font-semibold text-[#173f31] hover:bg-[#edf3ed]">Close profile ✕</button>
+                        </div>
+
 
                         {/* Right section */}
                         <div className="min-w-0 rounded-2xl border border-[#e2e9e2] bg-white p-5 shadow-[0_8px_28px_rgba(16,45,35,.05)]">
