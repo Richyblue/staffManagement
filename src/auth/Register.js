@@ -1,161 +1,85 @@
-import React, { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGoogle, faFacebookSquare } from '@fortawesome/free-brands-svg-icons';
-import { Link } from 'react-router-dom';
-import { registerUser } from '../apiService';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../apiService";
 
-const Register = () => {
-    const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+const initialForm = { fullname: "", username: "", password: "", confirmPassword: "", role: "editor" };
 
-    const toggleRegisterModal = () => {
-        setIsRegisterModalOpen(!isRegisterModalOpen);
-    };
+export default function Register() {
+  const [form, setForm] = useState(initialForm);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ type: "", text: "" });
+  const navigate = useNavigate();
 
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [message, setMessage] = useState('');
-    const [phone, setPhone] = useState('');
-    const navigate = useNavigate();
+  const update = (event) => setForm(current => ({ ...current, [event.target.name]: event.target.value }));
 
-    const handleRegister = async (e) => {
-        e.preventDefault();
-        try {
-            const data = await registerUser({ name, email, password, phone });
-            setMessage('Registration successful');
-            navigate('/log-home'); // Redirect to dashboard
-        } catch (error) {
-            setMessage(error);
-        }
-    };
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setFeedback({ type: "", text: "" });
+    if (form.password.length < 10) {
+      setFeedback({ type: "error", text: "Use a password with at least 10 characters." });
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setFeedback({ type: "error", text: "The passwords do not match." });
+      return;
+    }
+    setLoading(true);
+    try {
+      await registerUser({
+        fullname: form.fullname.trim(),
+        username: form.username.trim(),
+        password: form.password,
+        role: form.role
+      });
+      setFeedback({ type: "success", text: "The account has been created successfully. The new user can now sign in." });
+      setForm(initialForm);
+    } catch (error) {
+      setFeedback({ type: "error", text: error?.message || "We could not create this account. Please try again." });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <div className="flex flex-col lg:flex-row items-center justify-center max-w-screen-xl mx-auto p-6 gap-6">
-            {/* Left Section */}
-            <div className="flex flex-col items-center bg-my-color text-white rounded-xl p-6 lg:w-1/2">
-                <h3 className="text-3xl lg:text-4xl font-bold mb-4 text-center">
-                    Success starts here
-                </h3>
-                <ul className="text-lg lg:text-2xl font-semibold space-y-4 list-disc list-inside">
-                    <li>Over 700 categories</li>
-                    <li>Quality work done faster</li>
-                    <li>
-                        Access to talent and <br /> businesses across the globe
-                    </li>
-                </ul>
-                <img
-                    className="w-full max-w-xs lg:max-w-2xl mt-6 lg:mr-4"
-                    src="../images/login.png"
-                    alt="Ads"
-                />
+  return (
+    <main className="min-h-screen bg-[#0b1712] px-4 py-8 text-white sm:px-8">
+      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl overflow-hidden rounded-[28px] border border-white/10 bg-[#f5f3ed] shadow-2xl lg:grid-cols-[.88fr_1.12fr]">
+        <section className="relative flex flex-col justify-between overflow-hidden bg-[#102b20] px-8 py-9 sm:px-12 sm:py-12">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_20%,rgba(190,160,99,.2),transparent_38%),linear-gradient(145deg,#173d2d_0%,#0b1b14_78%)]" />
+          <div className="absolute -right-20 top-28 h-72 w-72 rounded-full border border-[#c3a66b]/20" />
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c8ad76]/50 bg-[#c8ad76]/10 text-xl font-semibold text-[#e5d2a5]">K</div>
+            <div><p className="text-[11px] font-semibold uppercase tracking-[.38em] text-[#d2b779]">KAYZPLACE</p><p className="mt-1 text-xs uppercase tracking-[.2em] text-white/65">Staff Management</p></div>
+          </div>
+          <div className="relative my-14 max-w-md">
+            <p className="mb-5 text-[10px] font-semibold uppercase tracking-[.3em] text-[#d2b779]">People. Performance. Progress.</p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-[-.04em] sm:text-5xl">Build a team that moves your business <span className="font-serif italic font-normal text-[#d7bd83]">forward.</span></h1>
+            <p className="mt-6 text-sm leading-7 text-white/70">Create secure access for the people entrusted with your operations. Every account is provisioned by an authorised administrator.</p>
+          </div>
+          <div className="relative border-t border-white/10 pt-5 text-[10px] uppercase tracking-[.18em] text-white/45">KAYZPLACE · Clarity · Accountability · Excellence</div>
+        </section>
+
+        <section className="flex items-center justify-center px-6 py-10 text-[#183327] sm:px-12 lg:px-16">
+          <div className="w-full max-w-lg">
+            <div className="mb-8 flex items-center justify-between gap-4">
+              <div><p className="text-[10px] font-bold uppercase tracking-[.28em] text-[#9a8050]">Administrator workspace</p><h2 className="mt-2 text-3xl font-semibold tracking-[-.04em] text-[#173d2d]">Create an account</h2><p className="mt-2 text-sm text-[#718078]">Set up secure access for an authorised team member.</p></div>
+              <span className="hidden rounded-full border border-[#d9e2d8] bg-white px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[#53705d] sm:inline-flex">Admin only</span>
             </div>
 
-            {/* Right Section */}
-            <div className="flex flex-col bg-white shadow-xl rounded-xl p-6 lg:w-1/2">
-                <h4 className="text-2xl lg:text-3xl font-bold text-center mb-4">
-                    Log in to your account
-                </h4>
-                <p className="text-center mb-6">
-                    Don't have an account yet?{' '}
-                    <Link to="/register" className="text-blue-800 font-semibold">
-                        Sign up here
-                    </Link>
-                </p>
-                <button className="flex lg:mt-20 items-center justify-center shadow-md rounded-2xl bg-white text-gray-700 text-lg lg:text-xl font-semibold p-3 lg:w-96 mx-auto gap-3 border border-gray-300">
-                    <FontAwesomeIcon icon={faGoogle} className="text-blue-500" />
-                    Continue with Google
-                </button>
-                <button className="flex lg:mt-10 mt-10 items-center justify-center shadow-md rounded-2xl bg-white text-gray-700 text-lg lg:text-xl font-semibold p-3 lg:w-96 mx-auto gap-3 border border-gray-300">
-                    <FontAwesomeIcon icon={faFacebookSquare} className="text-blue-500" />
-                    Continue with Facebook
-                </button>
-                <button
-                    className="flex lg:mb-40 mb-24 lg:mt-10 mt-10 items-center justify-center shadow-md rounded-2xl bg-white text-gray-700 text-lg lg:text-xl font-semibold p-3 lg:w-96 mx-auto gap-3 border border-gray-300"
-                    onClick={toggleRegisterModal}
-                >
-                    Continue with Eazzylyfe
-                </button>
+            {feedback.text && <div role="status" className={`mb-5 rounded-xl border px-4 py-3 text-sm ${feedback.type === "success" ? "border-[#c7dfca] bg-[#eff8ef] text-[#28613a]" : "border-[#e5c7c2] bg-[#fff5f3] text-[#9a4338]"}`}>{feedback.text}</div>}
 
-                <p className="ml-5">By joining, you agree to the Eazzylyfe Terms of Service and to occasionally receive emails from us. Please read our Privacy Policy to learn how we use your personal data.</p>
-            </div>
-
-            {/* Register Modal */}
-            {isRegisterModalOpen && (
-                <div className="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-                        <h3 className="text-2xl font-bold mb-4 text-center">Register</h3>
-                        <form onSubmit={handleRegister}>
-                            <div className="mb-4">
-                                <label htmlFor="name" className="block text-gray-700 font-medium mb-2">
-                                    Name
-                                </label>
-                                <input
-                                    type="text"
-                                    id="name"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    required
-                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-300"
-                                />
-                            </div>
-                            <div className="mb-4">
-                                <label htmlFor="email" className="block text-gray-700 font-medium mb-2">
-                                    Email
-                                </label>
-                                <input
-                                    type="text"
-                                    id="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    required
-                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-300"
-                                />
-                            </div>
-                            <div className="mb-6">
-                                <label htmlFor="password" className="block text-gray-700 font-medium mb-2">
-                                    Password
-                                </label>
-                                <input
-                                    type="password"
-                                    id="password"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    required
-                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-300"
-                                />
-                            </div>
-                            <div className="mb-6">
-                                <label htmlFor="phone" className="block text-gray-700 font-medium mb-2">
-                                    Phone
-                                </label>
-                                <input
-                                    type="text"
-                                    id="phone"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    required
-                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-300"
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 transition"
-                            >
-                                Register
-                            </button>{message && <p>{message}</p>}
-                        </form>
-                        <button
-                            onClick={toggleRegisterModal}
-                            className="mt-4 w-full bg-gray-300 text-gray-700 p-2 rounded hover:bg-gray-400 transition"
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-};
-
-export default Register;
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div><label htmlFor="fullname" className="mb-2 block text-xs font-semibold text-[#42594b]">Full name</label><input id="fullname" name="fullname" value={form.fullname} onChange={update} required autoComplete="name" className="w-full rounded-xl border border-[#d9dfd5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#9a8050] focus:ring-4 focus:ring-[#b69a63]/15" placeholder="Enter full name" /></div>
+              <div><label htmlFor="username" className="mb-2 block text-xs font-semibold text-[#42594b]">Username</label><input id="username" name="username" value={form.username} onChange={update} required autoComplete="username" minLength={3} className="w-full rounded-xl border border-[#d9dfd5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#9a8050] focus:ring-4 focus:ring-[#b69a63]/15" placeholder="Choose a unique username" /></div>
+              <div><label htmlFor="role" className="mb-2 block text-xs font-semibold text-[#42594b]">Access role</label><select id="role" name="role" value={form.role} onChange={update} className="w-full rounded-xl border border-[#d9dfd5] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#9a8050] focus:ring-4 focus:ring-[#b69a63]/15"><option value="editor">Staff / Editor</option><option value="Admin">Administrator</option></select><p className="mt-1.5 text-[11px] text-[#849087]">Only grant administrator access when it is genuinely required.</p></div>
+              <div><label htmlFor="password" className="mb-2 block text-xs font-semibold text-[#42594b]">Temporary password</label><div className="relative"><input id="password" name="password" type={showPassword ? "text" : "password"} value={form.password} onChange={update} required minLength={10} autoComplete="new-password" className="w-full rounded-xl border border-[#d9dfd5] bg-white px-4 py-3.5 pr-20 text-sm outline-none transition focus:border-[#9a8050] focus:ring-4 focus:ring-[#b69a63]/15" placeholder="At least 10 characters" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 text-[10px] font-bold uppercase tracking-wider text-[#7c8b80]">{showPassword ? "Hide" : "Show"}</button></div></div>
+              <div><label htmlFor="confirmPassword" className="mb-2 block text-xs font-semibold text-[#42594b]">Confirm password</label><input id="confirmPassword" name="confirmPassword" type={showPassword ? "text" : "password"} value={form.confirmPassword} onChange={update} required autoComplete="new-password" className="w-full rounded-xl border border-[#d9dfd5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#9a8050] focus:ring-4 focus:ring-[#b69a63]/15" placeholder="Re-enter password" /></div>
+              <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#173d2d] px-5 py-4 text-sm font-semibold tracking-wide text-white shadow-[0_12px_24px_rgba(23,61,45,.18)] transition hover:bg-[#0f2d20] disabled:cursor-not-allowed disabled:opacity-60">{loading ? "Creating account..." : "Create staff account"}{!loading && <span className="text-[#d7bd83]">→</span>}</button>
+            </form>
+            <div className="mt-7 flex items-center justify-between border-t border-[#e1e3dc] pt-5"><Link to="/home" className="text-xs font-semibold text-[#42634e] hover:text-[#173d2d]">← Back to dashboard</Link><span className="text-[9px] uppercase tracking-[.16em] text-[#9ba49b]">Secure · Admin controlled</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
