@@ -12,6 +12,7 @@ function ImportedSheets() {
   const headers = useMemo(() => ({ Authorization: "Bearer " + token }), [token]);
   const [imports, setImports] = useState([]);
   const [selectedId, setSelectedId] = useState("");
+  const [selectedBranch, setSelectedBranch] = useState("All branches");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -35,6 +36,23 @@ function ImportedSheets() {
   useEffect(() => { loadImports(); }, [loadImports]);
 
   const selected = imports.find((item) => String(item.id) === String(selectedId)) || null;
+  const branchView = useMemo(() => {
+    if (!selected) return { columnIndex: -1, values: [], rows: [] };
+    const sheetHeaders = selected.headers || [];
+    const sheetRows = Array.isArray(selected.rows) ? selected.rows : [];
+    const headerIndex = sheetRows.findIndex((row) => Array.isArray(row) && sheetHeaders.length > 0 &&
+      sheetHeaders.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim()));
+    const data = sheetRows.filter((row, index) => Array.isArray(row) && index !== headerIndex);
+    const columnIndex = sheetHeaders.findIndex((heading) => /^(branch|branch name|outlet|outlet name|location|store|store name)$/i.test(String(heading || "").trim()));
+    if (columnIndex < 0) return { columnIndex, values: [], rows: data };
+    const values = Array.from(new Set(data.map((row) => String(row[columnIndex] ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    return { columnIndex, values, rows: data };
+  }, [selected]);
+  const visibleBranchRows = useMemo(() => {
+    if (selectedBranch === "All branches" || branchView.columnIndex < 0) return branchView.rows;
+    return branchView.rows.filter((row) => String(row[branchView.columnIndex] ?? "").trim() === selectedBranch);
+  }, [branchView, selectedBranch]);
+  useEffect(() => { setSelectedBranch("All branches"); }, [selectedId]);
   const totals = useMemo(() => {
     const rows = imports.reduce((sum, item) => sum + Number(item.rowCount || 0), 0);
     const columns = imports.reduce((sum, item) => sum + Number(item.columnCount || 0), 0);
@@ -93,7 +111,7 @@ function ImportedSheets() {
     const rows = selected.rows || [];
     const headerIndex = rows.findIndex((row) => Array.isArray(row) && headers.length > 0 &&
       headers.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim()));
-    const bodyRows = rows.filter((row, index) => Array.isArray(row) && index !== headerIndex);
+    const bodyRows = branchView.rows.filter((row) => Array.isArray(row));
     const width = Math.max(Number(selected.columnCount || 0), headers.length);
     let blankCells = 0;
     const numericColumns = [];
@@ -146,11 +164,11 @@ function ImportedSheets() {
       }
     }
     return { dataRows: bodyRows.length, blankCells, numericColumns, textColumns, businessMetrics, domain };
-  }, [selected]);
+  }, [selected, branchView]);
 
   const formatDate = (value) => value ? new Date(value).toLocaleString() : "—";
   const headersRow = selected?.headers || [];
-  const dataRows = selected?.rows || [];
+  const dataRows = visibleBranchRows;
   const columnCount = Number(selected?.columnCount || 0);
 
   return (
@@ -201,8 +219,14 @@ function ImportedSheets() {
           {selected && <section className="space-y-4 rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
               <div><p className="text-xs font-bold uppercase tracking-wider text-[#9b8050]">Automatic data analysis</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Worksheet insights</h2><p className="mt-1 text-sm text-slate-500">Calculated directly from the saved values. Original spreadsheet data remains unchanged.</p></div>
-              <span className="rounded-full bg-[#edf4ed] px-3 py-1.5 text-xs font-semibold text-[#24583b]">{analysis.dataRows.toLocaleString()} data rows analysed</span>
+              <span className="rounded-full bg-[#edf4ed] px-3 py-1.5 text-xs font-semibold text-[#24583b]">{visibleBranchRows.length.toLocaleString()} {selectedBranch === "All branches" ? "data rows" : "branch records"} analysed</span>
             </div>
+            {branchView.columnIndex >= 0 && branchView.values.length > 0 && <div className="rounded-xl border border-[#e2e9e2] bg-[#fbfdfb] p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold text-[#183b2d]">Branch view</h3><p className="text-xs text-slate-500">Select a branch to view its records and branch-specific analysis.</p></div><span className="text-xs text-slate-400">{branchView.values.length} branches</span></div>
+              <div className="flex flex-wrap gap-2">
+                {["All branches", ...branchView.values].map((branch) => <button key={branch} onClick={() => setSelectedBranch(branch)} className={"rounded-lg border px-4 py-2 text-sm font-semibold transition " + (selectedBranch === branch ? "border-[#1d4935] bg-[#1d4935] text-white shadow-sm" : "border-[#dce5dc] bg-white text-[#355544] hover:bg-[#f0f6f0]")}>{branch}</button>)}
+              </div>
+            </div>}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Numeric columns</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{analysis.numericColumns.length}</p></div>
               <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Blank cells</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{analysis.blankCells.toLocaleString()}</p></div>
@@ -236,7 +260,7 @@ function ImportedSheets() {
               {selected ? <>
                 <div className="mb-4 flex flex-col justify-between gap-3 md:flex-row md:items-center">
                   <div><p className="text-xs font-bold uppercase tracking-wider text-[#9b8050]">Worksheet contents</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">{selected.spreadsheetName || "Spreadsheet"} / {selected.worksheetName}</h2><p className="mt-1 text-xs text-slate-500">Last saved {formatDate(selected.importedAt)}</p></div>
-                  <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-[#edf4ed] px-3 py-1.5 font-semibold text-[#24583b]">{Number(selected.rowCount || 0).toLocaleString()} rows</span><span className="rounded-full bg-[#edf4ed] px-3 py-1.5 font-semibold text-[#24583b]">{columnCount} columns</span></div>
+                  <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-[#edf4ed] px-3 py-1.5 font-semibold text-[#24583b]">{dataRows.length.toLocaleString()} visible rows</span><span className="rounded-full bg-[#edf4ed] px-3 py-1.5 font-semibold text-[#24583b]">{columnCount} columns</span></div>
                 </div>
                 <div className="max-h-[68vh] overflow-auto rounded-xl border border-slate-200">
                   <table className="w-full min-w-max border-collapse text-left text-xs">
