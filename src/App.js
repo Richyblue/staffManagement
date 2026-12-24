@@ -32,6 +32,7 @@ import Accounting from './pages/Accounting';
 import AccountingImport from './pages/AccountingImport';
 import AccountingWorkbookReview from './pages/AccountingWorkbookReview';
 import AccountingStaffTips from './pages/AccountingStaffTips';
+import AccountingAuditTrail from './pages/AccountingAuditTrail';
 
 function App() {
   return (
@@ -52,6 +53,7 @@ function App() {
       <Route path='/accounting/import' element={<ProtectedRoute><AccountingImport /></ProtectedRoute>}/>
       <Route path='/accounting/workbook-review' element={<ProtectedRoute><AccountingWorkbookReview /></ProtectedRoute>}/>
       <Route path='/accounting/staff-tips' element={<ProtectedRoute><AccountingStaffTips /></ProtectedRoute>}/>
+      <Route path='/accounting/audit-trail' element={<ProtectedRoute><AccountingAuditTrail /></ProtectedRoute>}/>
       <Route path='/editp/:id' element={<ProtectedRoute><Editpersonal /></ProtectedRoute>}/>
       <Route path='/editparent/:id' element={<ProtectedRoute><Editfamily /></ProtectedRoute>}/>
       <Route path='/editextended/:id' element={<ProtectedRoute><Editextended /></ProtectedRoute>}/>
