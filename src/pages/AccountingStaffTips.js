@@ -16,6 +16,8 @@ function AccountingStaffTips() {
   const [staff, setStaff] = useState([]);
   const [balances, setBalances] = useState([]);
   const [pool, setPool] = useState([]);
+  const [workbookTips, setWorkbookTips] = useState([]);
+  const [workbookTipNotice, setWorkbookTipNotice] = useState("");
   const [allocations, setAllocations] = useState([]);
   const [payouts, setPayouts] = useState([]);
   const [branchId, setBranchId] = useState("");
@@ -48,6 +50,23 @@ function AccountingStaffTips() {
       setError(err?.response?.data?.message || "Unable to load staff tip records. Confirm the accounting database migration and API deployment.");
     } finally { setLoading(false); }
   }, [request, branchId, staffSearch]);
+
+  useEffect(() => {
+    let active = true;
+    request("get", "/workbook/auto-analysis")
+      .then(response => {
+        if (!active) return;
+        const rows = response.data?.reconciliation?.weekly || [];
+        const detected = rows.filter(row => row.tips !== null && row.tips !== undefined)
+          .map(row => ({ source_sheet: row.source_sheet, period_label: row.period_label, branch: row.branch, amount: Number(row.tips || 0) }));
+        setWorkbookTips(detected);
+        setWorkbookTipNotice(response.data?.notice || "");
+      })
+      .catch(() => {
+        if (active) setWorkbookTipNotice("Imported workbook tip totals could not be loaded. The posted ledger remains the source for payable balances.");
+      });
+    return () => { active = false; };
+  }, [request]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -85,6 +104,14 @@ function AccountingStaffTips() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-[#183b2d]">Branch tip pool</h2><p className="text-xs text-slate-500">Only posted, unallocated branch-level staff tip entries are available for allocation.</p></div><label className="text-xs font-semibold text-slate-500">Branch<select value={branchId} onChange={e => setBranchId(e.target.value)} className="ml-2 rounded-lg border border-slate-200 bg-white p-2 text-sm"><option value="">All branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visiblePool.map(item => <div key={item.branch?.id} className="rounded-xl bg-[#f3f7f2] p-4"><p className="text-sm text-slate-500">{item.branch?.name || "Branch"}</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{money(item.amount)}</p><p className="mt-1 text-xs text-slate-400">{item.entry_count} posted source record(s)</p></div>)}{!visiblePool.length && <p className="text-sm text-slate-500">No unallocated posted tips for this branch/filter.</p>}</div>
         <p className="mt-3 text-xs text-slate-500">Unallocated tips remain staff entitlements, not company revenue. Draft allocations reserve pool capacity but are not payable until posted.</p>
+      </section>
+      <section className="rounded-2xl border border-[#e2e9e2] bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a88b56]">Imported workbook · automatic detection</p><h2 className="mt-1 font-semibold text-[#183b2d]">Tips detected in spreadsheet</h2><p className="mt-1 text-xs text-slate-500">Read-only source figures from saved Google Sheets imports. These are not yet posted ledger entries or staff payables.</p></div>
+          <span className="rounded-full border border-[#e7dfcc] bg-[#fbf8f0] px-3 py-1.5 text-[10px] font-semibold text-[#806b42]">SOURCE DATA · NOT POSTED</span>
+        </div>
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-[#f3f6f2] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="p-3">Worksheet</th><th className="p-3">Week</th><th className="p-3">Branch</th><th className="p-3 text-right">Tips detected</th></tr></thead><tbody>{workbookTips.filter(row => !branchId || branches.find(b => String(b.id) === String(branchId))?.name?.toLowerCase() === row.branch?.toLowerCase()).map((row,index)=><tr key={row.source_sheet+row.period_label+row.branch+index} className="border-t border-slate-100"><td className="p-3 text-xs text-slate-500">{row.source_sheet || "Imported workbook"}</td><td className="p-3">{row.period_label}</td><td className="p-3">{row.branch}</td><td className="p-3 text-right font-semibold tabular-nums">{money(row.amount)}</td></tr>)}</tbody></table>{!workbookTips.length && <p className="p-4 text-sm text-slate-500">No separately recorded tip totals were detected in the imported workbook.</p>}</div>
+        <p className="mt-3 text-xs leading-5 text-slate-500">{workbookTipNotice} To allocate these totals, they must first be reviewed and posted into the accounting ledger as branch-level tip entries. The system will not guess individual staff shares.</p>
       </section>
       <section className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
