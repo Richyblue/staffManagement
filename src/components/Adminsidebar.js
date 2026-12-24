@@ -9,6 +9,7 @@ import { Link, useLocation } from "react-router-dom";
 
 const groups = [
   { title: "WORKFORCE", items: [
+    { name: "Create User Account", link: "/register", icon: faUsers },
     { name: "Staff Directory", link: "/alldata", icon: faBriefcase },
     { name: "Suspended Staff", link: "/suspended", icon: faUsers },
     { name: "Leave Management", link: "/leave", icon: faCalendarDays },
