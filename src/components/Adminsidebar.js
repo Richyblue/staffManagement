@@ -33,7 +33,7 @@ function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState({ WORKFORCE: true, OPERATIONS: true, "FINANCE & DATA": true });
   const location = useLocation();
-  const isActive = path => location.pathname === path || (path === "/accounting" && location.pathname === "/accounting");
+  const isActive = path => location.pathname === path || (path !== "/accounting" && path !== "/dashboard" && location.pathname.startsWith(path + "/"));
 
   const navLink = (item) => (
     <Link key={item.link} to={item.link} onClick={() => setMobileOpen(false)}
