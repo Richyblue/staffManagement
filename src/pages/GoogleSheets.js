@@ -174,7 +174,8 @@ function GoogleSheets() {
     if (!selectedId || !selectedSpreadsheet) return;
     setBusy("raw-import"); setError(""); setNotice("");
     try {
-      const response = await axios.post(API_ROOT + "/spreadsheets/" + selectedId + "/import-as-is", { worksheetName: selectedSpreadsheet.worksheetName }, { headers });
+      const worksheetName = detectedWorksheet || selectedSpreadsheet.worksheetName;
+      const response = await axios.post(API_ROOT + "/spreadsheets/" + selectedId + "/import-as-is", { worksheetName }, { headers });
       setRawImport(response.data.import || null);
       setNotice(response.data.message || "Spreadsheet imported successfully.");
     } catch (err) { showError(err, "Unable to import this worksheet."); }
@@ -484,7 +485,7 @@ function GoogleSheets() {
                 <div className="mb-3 flex flex-wrap gap-2 text-xs text-slate-500"><span className="rounded-full bg-[#edf3ed] px-3 py-1">{rawImport.rowCount} rows</span><span className="rounded-full bg-[#edf3ed] px-3 py-1">{rawImport.columnCount} columns</span><span className="rounded-full bg-slate-100 px-3 py-1">Last imported: {formatDate(rawImport.importedAt)}</span></div>
                 <div className="max-h-[520px] overflow-auto rounded-xl border border-slate-200"><table className="w-full min-w-max border-collapse text-left text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600"><tr>{(rawImport.headers || []).map((heading, index) => <th key={index} className="whitespace-nowrap border-b border-r border-slate-200 px-3 py-3 font-semibold">{heading === "" ? " " : String(heading)}</th>)}</tr></thead>
-                  <tbody>{(rawImport.rows || []).map((row, rowIndex) => rowIndex === Math.max(0, Number(selectedSpreadsheet?.headerRow || 1) - 1) ? null : <tr key={rowIndex} className="border-b border-slate-100 last:border-0">{Array.from({ length: rawImport.columnCount || 0 }, (_, colIndex) => <td key={colIndex} className="max-w-[280px] whitespace-nowrap border-r border-slate-100 px-3 py-2.5 text-slate-700">{row?.[colIndex] === undefined || row?.[colIndex] === null ? "" : String(row[colIndex])}</td>)}</tr>)}</tbody>
+                  <tbody>{(rawImport.rows || []).map((row, rowIndex) => <tr key={rowIndex} className="border-b border-slate-100 last:border-0">{Array.from({ length: rawImport.columnCount || 0 }, (_, colIndex) => <td key={colIndex} className="max-w-[280px] whitespace-nowrap border-r border-slate-100 px-3 py-2.5 text-slate-700">{row?.[colIndex] === undefined || row?.[colIndex] === null ? "" : String(row[colIndex])}</td>)}</tr>)}</tbody>
                 </table></div>
               </div>
             ) : <p className="py-6 text-center text-sm text-slate-400">No saved import yet. Select a spreadsheet and click Import data as-is.</p>}
