@@ -1,38 +1,44 @@
-import React, { Component } from 'react';
+import React from "react";
+import { Link, useLocation } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHouse, faChevronRight, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 
-class Navmenu extends Component {
-    render() {
-        return (
-            <div>
-                 <div className="flex items-center justify-between h-16 bg-gray-800 border-b border-white">
-                            <div className="flex items-center px-4">
-                                <label for="menu-toggle"
-                                    className="md:hidden mr-4 bg-white text-white p-2 rounded focus:outline-none cursor-pointer">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none"
-                                        viewBox="0 0 24 24" stroke="white">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M4 6h16M4 12h16M4 18h16" />
-                                    </svg>
-                                </label>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" className="h-6 w-6 text-white">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-                                </svg>
-                                {/* <input className="mx-4 w-full border rounded-md px-4 py-2" type="text" placeholder="Search" /> */}
-                            </div>
-                            <div className="flex items-center pr-4">
-                                <button
-                                    className="flex items-center text-white hover:text-gray-200 focus:outline-none focus:text-gray-200">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M12 19l-7-7 7-7m5 14l7-7-7-7" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-            </div>
-        );
-    }
+const PAGE_LABELS = {
+  "/alldata": "Staff Directory",
+  "/suspended": "Suspended Staff",
+  "/inventory": "Inventory Management",
+  "/expenses": "Expense Management",
+  "/customer": "Customer Management",
+  "/files": "Staff Files",
+  "/leave": "Leave Management",
+  "/integrations": "Google Sheets Integration",
+  "/spreadsheet-data": "Imported Spreadsheet Data",
+  "/accounting": "Accounting Dashboard",
+  "/accounting/import": "Accounting Import",
+  "/accounting/workbook-review": "Workbook Review",
+  "/accounting/staff-tips": "Staff Tips & Payouts",
+  "/accounting/audit-trail": "Accounting Audit Trail"
+};
+
+export default function Navmenu() {
+  const location = useLocation();
+  const label = PAGE_LABELS[location.pathname] || "Management Workspace";
+  return (
+    <header className="sticky top-0 z-20 flex min-h-[66px] items-center justify-between border-b border-[#e2e9e2] bg-white/90 px-5 py-3 backdrop-blur-xl md:px-8">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link to="/dashboard" aria-label="Executive dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#edf3ed] text-[#173f31]">
+          <FontAwesomeIcon icon={faHouse} />
+        </Link>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.16em] text-[#9b8050]">
+            <span>Management workspace</span><FontAwesomeIcon icon={faChevronRight} className="text-[8px]" /><span className="truncate">{label}</span>
+          </div>
+          <p className="mt-0.5 truncate text-sm font-semibold text-[#173f31]">{label}</p>
+        </div>
+      </div>
+      <div className="hidden items-center gap-2 rounded-full border border-[#e2e9e2] bg-[#f7faf7] px-3 py-2 text-[10px] font-semibold tracking-wide text-[#567060] sm:flex">
+        <FontAwesomeIcon icon={faShieldHalved} className="text-[#a88b56]" /> SECURE WORKSPACE
+      </div>
+    </header>
+  );
 }
-
-export default Navmenu;
