@@ -20,6 +20,7 @@ export default function AccountingWorkbookReview() {
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [selectedKeys, setSelectedKeys] = useState([]);
 
   const loadConnections = useCallback(async () => {
     setLoading(true); setError("");
@@ -37,7 +38,7 @@ export default function AccountingWorkbookReview() {
 
   const runPreview = async () => {
     if (!connectionId) return;
-    setBusy(true); setError(""); setNotice(""); setPreview(null);
+    setBusy(true); setError(""); setNotice(""); setPreview(null); setSelectedKeys([]);
     try {
       const response = await axios.post(ACCOUNTING_API + "/workbook/preview", { connection_id: Number(connectionId) }, { headers });
       setPreview(response.data);
@@ -48,6 +49,19 @@ export default function AccountingWorkbookReview() {
   };
 
   const rows = preview?.rows || [];
+  const eligibleRows = rows.filter(row => row.review_status === "eligible_draft" && row.source_key);
+  const commitDrafts = async () => {
+    if (!selectedKeys.length || !connectionId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await axios.post(ACCOUNTING_API + "/workbook/commit-drafts", { connection_id: Number(connectionId), source_keys: selectedKeys }, { headers });
+      setNotice(response.data.message || "Selected rows were imported as drafts.");
+      setSelectedKeys([]);
+      await runPreview();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to import selected rows as drafts.");
+    } finally { setBusy(false); }
+  };
   const filtered = rows.filter(row => {
     const matchesFilter = filter === "all" ||
       (filter === "reconciliation" ? row.reconciliation_only : row.review_status === filter);
@@ -91,7 +105,7 @@ export default function AccountingWorkbookReview() {
 
         {preview && <>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            {[["Parsed records",counts.total],["Reconciliation-only",counts.reconciliation],["Unmatched branches",counts.unmatched],["Missing open periods",counts.noPeriod],["Parser warnings",counts.issues]].map(([label,value]) => <div key={label} className="rounded-2xl border border-[#dce5dc] bg-white p-4 shadow-sm"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-[#183b2d]">{value}</p></div>)}
+            {[["Parsed records",counts.total],["Eligible daily rows",counts.eligible],["Reconciliation-only",counts.reconciliation],["Unmatched branches",counts.unmatched],["Missing open periods",counts.noPeriod],["Parser warnings",counts.issues]].map(([label,value]) => <div key={label} className="rounded-2xl border border-[#dce5dc] bg-white p-4 shadow-sm"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-[#183b2d]">{value}</p></div>)}
           </section>
 
           <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
@@ -104,7 +118,7 @@ export default function AccountingWorkbookReview() {
           </section>
 
           <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold text-[#183b2d]">3. Parsed records</h2><p className="mt-1 text-xs text-slate-500">{preview.workbook?.spreadsheet_name || "Workbook"} · {preview.worksheet_count} worksheets · showing up to 1,000 records</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Preview only — not posted</span></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold text-[#183b2d]">3. Parsed records and controlled draft selection</h2><p className="mt-1 text-xs text-slate-500">{preview.workbook?.spreadsheet_name || "Workbook"} · {preview.worksheet_count} worksheets · showing up to 1,000 records</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Draft import only — never auto-posted</span></div>
             <div className="mt-4 grid gap-3 md:grid-cols-[1fr_220px]">
               <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search branch, staff, source cell or description" className="w-full rounded-lg border border-slate-200 p-2.5 text-sm"/>
               <select value={filter} onChange={e=>setFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white p-2.5 text-sm">
@@ -112,9 +126,9 @@ export default function AccountingWorkbookReview() {
               </select>
             </div>
             <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[1120px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3">Date / Period</th><th className="p-3">Branch / Staff</th><th className="p-3">Classification</th><th className="p-3 text-right">Amount</th><th className="p-3">Review status</th><th className="p-3">Source reference</th></tr></thead>
+              <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3">Select</th><th className="p-3">Date / Period</th><th className="p-3">Branch / Staff</th><th className="p-3">Classification</th><th className="p-3 text-right">Amount</th><th className="p-3">Review status</th><th className="p-3">Source reference</th></tr></thead>
               <tbody>{filtered.map((row,index)=><tr key={row.source_sheet+"-"+row.source_row+"-"+row.source_cell+"-"+index} className="border-t border-slate-100 align-top">
-                <td className="p-3">{row.entry_date || row.period_label || "Date not assigned"}</td><td className="p-3">{row.branch_name || "Branch not identified"}{row.staff_name && <div className="text-xs text-slate-500">{row.staff_name}</div>}</td>
+                <td className="p-3">{row.review_status === "eligible_draft" && row.source_key ? <input aria-label={"Select source row "+row.source_row} type="checkbox" checked={selectedKeys.includes(row.source_key)} onChange={e=>setSelectedKeys(current=>e.target.checked?[...current,row.source_key]:current.filter(k=>k!==row.source_key))}/> : <span className="text-slate-300">—</span>}</td><td className="p-3">{row.entry_date || row.period_label || "Date not assigned"}</td><td className="p-3">{row.branch_name || "Branch not identified"}{row.staff_name && <div className="text-xs text-slate-500">{row.staff_name}</div>}</td>
                 <td className="p-3"><div>{row.entry_type}</div><div className="max-w-[260px] text-xs text-slate-500">{row.description || "—"}</div></td>
                 <td className="p-3 text-right font-semibold tabular-nums">{row.amount == null ? "—" : money(row.amount)}</td>
                 <td className="p-3"><span className={row.reconciliation_only ? "text-amber-700" : row.review_status === "branch_unmatched" || row.review_status === "no_open_period" ? "text-rose-700" : "text-slate-600"}>{row.reconciliation_only ? "Reconciliation only" : row.review_status?.replaceAll("_"," ") || "Review required"}</span></td>
@@ -127,7 +141,7 @@ export default function AccountingWorkbookReview() {
             <div className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm"><h2 className="font-semibold text-[#183b2d]">4. Parser warnings and reconciliation checks</h2>{preview.issues?.length ? <ul className="mt-3 space-y-2">{preview.issues.map((item,index)=><li key={index} className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><span className="font-semibold uppercase">{item.severity}</span> · {item.message}<div className="mt-1 text-xs text-amber-700">{item.source_sheet} · row {item.source_row} · {item.source_cell}</div></li>)}</ul> : <p className="mt-3 text-sm text-slate-500">No parser warnings were returned. This does not mean all source schedules have been reconciled.</p>}</div>
             <div className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm"><h2 className="font-semibold text-[#183b2d]">5. Worksheets excluded from the ledger</h2>{preview.ignored_sheets?.length ? <ul className="mt-3 space-y-2">{preview.ignored_sheets.map((item,index)=><li key={index} className="rounded-lg bg-slate-50 p-3 text-sm"><div className="font-semibold text-slate-700">{item.worksheet}</div><p className="mt-1 text-xs text-slate-500">{item.reason}</p></li>)}</ul> : <p className="mt-3 text-sm text-slate-500">No excluded worksheets.</p>}</div>
           </section>
-          <p className="text-xs leading-5 text-slate-500">{preview.notice} This phase does not offer a commit button: weekly period dates, staff identity mapping and expense schedule reconciliation must be completed before draft import is enabled.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce5dc] bg-white p-4"><div><p className="font-semibold text-[#183b2d]">Controlled draft import</p><p className="mt-1 text-xs text-slate-500">Only dated, positive daily gross-work and commission rows with a matched branch and open accounting period can be selected. Weekly totals, tips, collections, expenses, BALANCE and staff deductions remain excluded.</p><p className="mt-1 text-xs font-semibold text-slate-600">{selectedKeys.length} selected · {eligibleRows.length} eligible in this preview</p></div><button disabled={busy || !selectedKeys.length} onClick={commitDrafts} className="rounded-xl bg-[#1d4935] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Importing..." : "Import selected as drafts"}</button></div><p className="text-xs leading-5 text-slate-500">{preview.notice} Imported records remain drafts until separately reviewed and posted by an administrator.</p>
         </>}
       </div>
     </main>
