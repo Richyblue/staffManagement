@@ -286,10 +286,6 @@ function GoogleSheets() {
       setError("Select a worksheet with a detected header row first.");
       return;
     }
-    if (!worksheet.employeeIdFound || !mappings.some((mapping) => mapping.targetField === "employee_code" && mapping.isEnabled)) {
-      setError("An Employee ID column must be detected and mapped before applying automatic setup.");
-      return;
-    }
     setBusy("apply-detected");
     setError("");
     setNotice("");
@@ -458,7 +454,7 @@ function GoogleSheets() {
                 <button onClick={saveMappings} disabled={!selectedId || !mappings.length || busy === "mappings" || mappingLoading} className="rounded-xl bg-[#1d4935] px-4 py-2 text-sm font-semibold text-white hover:bg-[#153b2a] disabled:opacity-40">{busy === "mappings" ? "Saving…" : "Save mapping"}</button>
               </div>
             </div>
-            <div className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-xs leading-5 text-slate-600"><strong className="text-[#244b35]">Important:</strong> Enter the spreadsheet header exactly as it appears in row {selectedSpreadsheet?.headerRow || 1}. Use the exact source header as it appears in your worksheet. Employee ID must be mapped and enabled. Only existing staff records will be eligible for matching in the initial safe-sync design.</div>
+            <div className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-xs leading-5 text-slate-600"><strong className="text-[#244b35]">Important:</strong> Enter the spreadsheet header exactly as it appears in row {selectedSpreadsheet?.headerRow || 1}. Use the exact source header as it appears in your worksheet. Employee ID is optional when saving a mapping. A reliable unique identifier is still required before staff records can be synchronised safely.</div>
             {inspection && <div className="mt-5 rounded-xl border border-[#dce5dc] bg-[#f8faf7] p-4">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div><h3 className="font-semibold text-[#183b2d]">Automatic detection results</h3><p className="mt-1 text-xs text-slate-500">{inspection.spreadsheetName} · {(inspection.worksheets || []).length} worksheet(s) scanned</p></div>
@@ -479,13 +475,13 @@ function GoogleSheets() {
                 return <div className="mt-4">
                   <div className="mb-3 flex flex-wrap gap-2 text-xs">
                     <span className="rounded-full bg-white px-3 py-1 text-slate-600">Header row: {sheet.headerRow || "Not detected"}</span>
-                    <span className={"rounded-full px-3 py-1 " + (sheet.employeeIdFound ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>{sheet.employeeIdFound ? "Employee ID recognised" : "Employee ID not recognised"}</span>
+                    <span className={"rounded-full px-3 py-1 " + (sheet.employeeIdFound ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>{sheet.employeeIdFound ? "Employee ID recognised" : "Employee ID optional · not detected"}</span>
                     <span className="rounded-full bg-white px-3 py-1 text-slate-600">{(sheet.mappings || []).length} field matches</span>
                   </div>
                   {sheet.headers?.length > 0 && <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white"><table className="w-full min-w-[560px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{sheet.headers.map((header, index) => <th key={index} className="px-3 py-2 font-semibold">{header || "Unnamed column"}</th>)}</tr></thead><tbody>{(sheet.sampleRows || []).map((row, rowIndex) => <tr key={rowIndex} className="border-t border-slate-100">{sheet.headers.map((header, colIndex) => <td key={colIndex} className="max-w-[220px] truncate px-3 py-2 text-slate-600">{row[colIndex] || "—"}</td>)}</tr>)}</tbody></table></div>}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-slate-500">Detected matches are suggestions. Review them below before applying.</p>
-                    <button type="button" onClick={applyDetectedStructure} disabled={!sheet.detected || !sheet.employeeIdFound || busy === "apply-detected"} className="rounded-lg bg-[#1d4935] px-4 py-2 text-xs font-semibold text-white hover:bg-[#153b2a] disabled:opacity-40">{busy === "apply-detected" ? "Applying…" : "Apply detected structure"}</button>
+                    <p className="text-xs text-slate-500">Detected matches are suggestions. Employee ID is optional for saving setup; synchronisation still needs a reliable staff-matching key.</p>
+                    <button type="button" onClick={applyDetectedStructure} disabled={!sheet.detected || busy === "apply-detected"} className="rounded-lg bg-[#1d4935] px-4 py-2 text-xs font-semibold text-white hover:bg-[#153b2a] disabled:opacity-40">{busy === "apply-detected" ? "Applying…" : "Apply detected structure"}</button>
                   </div>
                 </div>;
               })()}
