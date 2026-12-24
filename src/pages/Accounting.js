@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import AdminSidebar from "../components/Adminsidebar";
+import { Link } from "react-router-dom";
 
 const API_ROOT = (process.env.REACT_APP_BASE_URL || "").replace(/\/$/, "") + "/api/v1/accounting";
 const TYPES = [
@@ -94,7 +95,7 @@ function Accounting() {
       <div className="mx-auto max-w-[1600px] space-y-6 p-4 md:p-8">
         <header className="flex flex-col justify-between gap-4 border-b border-[#dce4dc] pb-6 md:flex-row md:items-end">
           <div><p className="text-xs font-bold uppercase tracking-[0.24em] text-[#9b8050]">Finance & controls</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#183b2d] md:text-4xl">Accounting</h1><p className="mt-2 text-sm text-slate-500">Branch performance, company share, verified collections and controlled ledger entries.</p></div>
-          <div className="flex flex-wrap gap-2"><button onClick={load} disabled={loading} className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Refresh</button><button onClick={() => setShowPeriod(true)} className="rounded-xl border border-[#1d4935] px-4 py-2.5 text-sm font-semibold text-[#1d4935]">New period</button><button onClick={() => setShowEntry(true)} className="rounded-xl bg-[#1d4935] px-4 py-2.5 text-sm font-semibold text-white">＋ Add entry</button></div>
+          <div className="flex flex-wrap gap-2"><Link to="/accounting/import" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Import spreadsheet</Link><button onClick={load} disabled={loading} className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#234735]">Refresh</button><button onClick={() => setShowPeriod(true)} className="rounded-xl border border-[#1d4935] px-4 py-2.5 text-sm font-semibold text-[#1d4935]">New period</button><button onClick={() => setShowEntry(true)} className="rounded-xl bg-[#1d4935] px-4 py-2.5 text-sm font-semibold text-white">＋ Add entry</button></div>
         </header>
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
