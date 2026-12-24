@@ -27,6 +27,7 @@ import Editexpenses from './pages/Editexpenses';
 import Editinventry from './pages/Editinventry';
 import Guarrantors from './Qrcode/Guarrantors';
 import GoogleSheets from './pages/GoogleSheets';
+import ImportedSheets from './pages/ImportedSheets';
 
 function App() {
   return (
