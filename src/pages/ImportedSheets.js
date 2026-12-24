@@ -44,13 +44,19 @@ function ImportedSheets() {
       sheetHeaders.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim()));
     const data = sheetRows.filter((row, index) => Array.isArray(row) && index !== headerIndex);
     const columnIndex = sheetHeaders.findIndex((heading) => /^(branch|branch name|outlet|outlet name|location|store|store name)$/i.test(String(heading || "").trim()));
-    if (columnIndex < 0) return { columnIndex, values: [], rows: data };
-    const values = Array.from(new Set(data.map((row) => String(row[columnIndex] ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-    return { columnIndex, values, rows: data };
+    if (columnIndex < 0) return { columnIndex, values: [], rows: data, rowBranches: [] };
+    let currentBranch = "";
+    const rowBranches = data.map((row) => {
+      const cellValue = String(row[columnIndex] ?? "").trim();
+      if (cellValue) currentBranch = cellValue;
+      return currentBranch;
+    });
+    const values = Array.from(new Set(rowBranches.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    return { columnIndex, values, rows: data, rowBranches };
   }, [selected]);
   const visibleBranchRows = useMemo(() => {
     if (selectedBranch === "All branches" || branchView.columnIndex < 0) return branchView.rows;
-    return branchView.rows.filter((row) => String(row[branchView.columnIndex] ?? "").trim() === selectedBranch);
+    return branchView.rows.filter((row, index) => branchView.rowBranches[index] === selectedBranch);
   }, [branchView, selectedBranch]);
   useEffect(() => { setSelectedBranch("All branches"); }, [selectedId]);
   const totals = useMemo(() => {
