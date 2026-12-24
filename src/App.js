@@ -3,6 +3,8 @@ import './App.css';
 import './index.css';
 import Dashboard from './pages/Dashboard';
 import Login from './auth/login';
+import Register from './auth/Register';
+import AdminRoute from './AdminRoute';
 import Datas from './pages/Datas';
 import ProtectedRoute from './ProtectedRoute';
 import Suspended from './pages/Suspended';
@@ -40,6 +42,7 @@ function App() {
     <div className="App">
       <Routes>
       <Route path="/" element={<Login />} />
+      <Route path="/register" element={<AdminRoute><Register /></AdminRoute>} />
       <Route path='/home' element={<ProtectedRoute><Dashboard /></ProtectedRoute>}/>
       <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>}/>
       <Route path='/alldata' element={<ProtectedRoute><Datas /></ProtectedRoute>}/>
