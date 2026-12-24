@@ -123,6 +123,18 @@ function GoogleSheets() {
     }
   }, [headers]);
 
+  const loadRawImport = useCallback(async (connectionId, worksheetName) => {
+    if (!connectionId) { setRawImport(null); return; }
+    setRawImportLoading(true);
+    try {
+      const response = await axios.get(API_ROOT + "/spreadsheets/" + connectionId + "/imported-data", { headers, params: worksheetName ? { worksheetName } : {} });
+      setRawImport(response.data.import || null);
+    } catch (err) {
+      if (err?.response?.status === 404) setRawImport(null);
+      else showError(err, "Unable to load imported spreadsheet data.");
+    } finally { setRawImportLoading(false); }
+  }, [headers]);
+
   useEffect(() => {
     loadStatus();
   }, [loadStatus]);
@@ -157,18 +169,6 @@ function GoogleSheets() {
       loadStatus();
     }
   }, [searchParams, setSearchParams, loadStatus]);
-
-  const loadRawImport = useCallback(async (connectionId, worksheetName) => {
-    if (!connectionId) { setRawImport(null); return; }
-    setRawImportLoading(true);
-    try {
-      const response = await axios.get(API_ROOT + "/spreadsheets/" + connectionId + "/imported-data", { headers, params: worksheetName ? { worksheetName } : {} });
-      setRawImport(response.data.import || null);
-    } catch (err) {
-      if (err?.response?.status === 404) setRawImport(null);
-      else showError(err, "Unable to load imported spreadsheet data.");
-    } finally { setRawImportLoading(false); }
-  }, [headers]);
 
   const importSpreadsheetAsIs = async () => {
     if (!selectedId || !selectedSpreadsheet) return;
