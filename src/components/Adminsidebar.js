@@ -11,7 +11,8 @@ import {
   faQrcode,
   faBars,
   faTimes,
-  faTable
+  faTable,
+  faCalculator
 } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
 import { faFolderClosed } from "@fortawesome/free-solid-svg-icons/faFolderClosed";
