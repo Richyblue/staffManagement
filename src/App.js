@@ -30,6 +30,7 @@ import GoogleSheets from './pages/GoogleSheets';
 import ImportedSheets from './pages/ImportedSheets';
 import Accounting from './pages/Accounting';
 import AccountingImport from './pages/AccountingImport';
+import AccountingWorkbookReview from './pages/AccountingWorkbookReview';
 
 function App() {
   return (
@@ -48,6 +49,7 @@ function App() {
       <Route path='/integrations' element={<ProtectedRoute><GoogleSheets /></ProtectedRoute>}/>
       <Route path='/spreadsheet-data' element={<ProtectedRoute><ImportedSheets /></ProtectedRoute}/>\n      <Route path='/accounting' element={<ProtectedRoute><Accounting /></ProtectedRoute>}/>
       <Route path='/accounting/import' element={<ProtectedRoute><AccountingImport /></ProtectedRoute>}/>
+      <Route path='/accounting/workbook-review' element={<ProtectedRoute><AccountingWorkbookReview /></ProtectedRoute>}/>
       <Route path='/editp/:id' element={<ProtectedRoute><Editpersonal /></ProtectedRoute>}/>
       <Route path='/editparent/:id' element={<ProtectedRoute><Editfamily /></ProtectedRoute>}/>
       <Route path='/editextended/:id' element={<ProtectedRoute><Editextended /></ProtectedRoute>}/>
