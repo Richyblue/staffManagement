@@ -1,3 +1,33 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Executive design foundation shared by the Staff Management workspace */
+:root {
+  --app-forest: #173f31;
+  --app-forest-deep: #102d23;
+  --app-gold: #b69a63;
+  --app-canvas: #f5f7f4;
+  --app-border: #e2e9e2;
+  --app-ink: #20352b;
+  --app-muted: #718078;
+}
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--app-canvas);
+  color: var(--app-ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: #d9e5da; color: var(--app-forest-deep); }
+:focus-visible { outline: 2px solid var(--app-gold); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: #bdcbbf transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #bdcbbf; border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+a { text-decoration: none; }
