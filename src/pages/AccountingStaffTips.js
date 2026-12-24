@@ -92,6 +92,11 @@ function AccountingStaffTips() {
   const visiblePool = pool.filter(item => !branchId || String(item.branch?.id) === String(branchId));
   const visibleBalances = balances.filter(item => !branchId || String(item.branch?.id) === String(branchId));
   const branchName = id => branches.find(item => String(item.id) === String(id))?.name || "";
+  const normalizeBranch = value => {
+    const key = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const aliases = { lekki: "lekki", lekkiphase1: "lekki", surulere: "surulere", vgc: "vgc", victoriagardencity: "vgc" };
+    return aliases[key] || key;
+  };
   const normalizeWeek = value => {
     const match = String(value || "").match(/week\\s*(\\d+)/i);
     if (!match) return String(value || "Unlabelled period");
@@ -101,10 +106,21 @@ function AccountingStaffTips() {
   };
   const availableWeeks = [...new Set(workbookTips.map(row => normalizeWeek(row.period_label)))];
   const visibleWorkbookTips = workbookTips.filter(row =>
-    (!branchId || branchName(branchId).toLowerCase() === String(row.branch || "").toLowerCase()) &&
+    (!branchId || normalizeBranch(branchName(branchId)) === normalizeBranch(row.branch)) &&
     (!weekFilter || normalizeWeek(row.period_label) === weekFilter)
   );
-  const detectedTotal = visibleWorkbookTips.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const staffTipSummary = useMemo(() => {
+    const grouped = new Map();
+    visibleBalances.forEach(item => {
+      const key = String(item.staff_id);
+      if (!grouped.has(key)) grouped.set(key, { staff_id: item.staff_id, name: item.name || "Unknown staff", employee_code: item.employee_code || null, tips_posted: 0, tips_paid: 0, tip_payable: 0 });
+      const row = grouped.get(key);
+      row.tips_posted += Number(item.tips_posted || 0);
+      row.tips_paid += Number(item.tips_paid || 0);
+      row.tip_payable += Number(item.tip_payable || 0);
+    });
+    return [...grouped.values()].map(item => ({ ...item, tips_posted: Number(item.tips_posted.toFixed(2)), tips_paid: Number(item.tips_paid.toFixed(2)), tip_payable: Number(item.tip_payable.toFixed(2)) })).sort((x, y) => x.name.localeCompare(y.name));
+  }, [visibleBalances]);
   const payableTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tip_payable || 0), 0);
   const allocatedTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tips_posted || 0), 0);
   const paidTotal = visibleBalances.reduce((sum, row) => sum + Number(row.tips_paid || 0), 0);
@@ -142,6 +158,10 @@ function AccountingStaffTips() {
         </div>
         <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-[#f3f6f2] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="p-3">Worksheet</th><th className="p-3">Week</th><th className="p-3">Branch</th><th className="p-3 text-right">Tips detected</th></tr></thead><tbody>{visibleWorkbookTips.map((row,index)=><tr key={row.source_sheet+row.period_label+row.branch+index} className="border-t border-slate-100"><td className="p-3 text-xs text-slate-500">{row.source_sheet || "Imported workbook"}</td><td className="p-3">{row.period_label}</td><td className="p-3">{row.branch}</td><td className="p-3 text-right font-semibold tabular-nums">{money(row.amount)}</td></tr>)}</tbody></table>{!workbookTips.length && <p className="p-4 text-sm text-slate-500">No separately recorded tip totals were detected in the imported workbook.</p>}</div>
         <p className="mt-3 text-xs leading-5 text-slate-500">{workbookTipNotice} To allocate these totals, they must first be reviewed and posted into the accounting ledger as branch-level tip entries. The system will not guess individual staff shares.</p>
+      </section>
+      <section className="rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a88b56]">Staff entitlement report</p><h2 className="mt-1 font-semibold text-[#183b2d]">Tips by staff member</h2><p className="mt-1 text-xs text-slate-500">Totals are grouped across branches, or limited to the branch selected above. Only posted allocations and payouts are included.</p></div><span className="text-xs text-slate-500">{staffTipSummary.length} staff member(s)</span></div>
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[#f3f6f2] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="p-3">Staff member</th><th className="p-3 text-right">Tips earned</th><th className="p-3 text-right">Tips paid</th><th className="p-3 text-right">Outstanding</th></tr></thead><tbody>{staffTipSummary.map(item => <tr key={item.staff_id} className="border-t border-slate-100"><td className="p-3 font-medium text-[#183b2d]">{item.name}<span className="block text-xs text-slate-400">{item.employee_code || "—"}</span></td><td className="p-3 text-right tabular-nums">{money(item.tips_posted)}</td><td className="p-3 text-right tabular-nums">{money(item.tips_paid)}</td><td className="p-3 text-right font-semibold tabular-nums text-[#183b2d]">{money(item.tip_payable)}</td></tr>)}{!staffTipSummary.length && <tr><td colSpan="4" className="p-4 text-sm text-slate-500">No posted staff tip balances for the selected branch.</td></tr>}</tbody>{staffTipSummary.length > 0 && <tfoot className="border-t-2 border-[#dce5dc] bg-[#f8faf7] font-semibold"><tr><td className="p-3">Total</td><td className="p-3 text-right">{money(allocatedTotal)}</td><td className="p-3 text-right">{money(paidTotal)}</td><td className="p-3 text-right">{money(payableTotal)}</td></tr></tfoot>}</table></div>
       </section>
       <section className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
