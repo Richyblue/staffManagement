@@ -41,7 +41,7 @@ export default function AccountingAuditTrail() {
   }, [headers, offset, entityType, action, entityId, actorId, from, to]);
 
   useEffect(() => { load(); }, [load]);
-  const applyFilters = event => { event.preventDefault(); setOffset(0); load(); };
+  const applyFilters = event => { event.preventDefault(); setOffset(0); };
   const clearFilters = () => { setEntityType(""); setAction(""); setEntityId(""); setActorId(""); setFrom(""); setTo(""); setOffset(0); };
   const toggle = id => setExpanded(current => ({ ...current, [id]: !current[id] }));
   const pretty = value => value ? JSON.stringify(value, null, 2) : "No snapshot recorded";
