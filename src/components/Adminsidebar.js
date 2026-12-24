@@ -9,7 +9,7 @@ import { Link, useLocation } from "react-router-dom";
 
 const groups = [
   { title: "WORKFORCE", items: [
-    { name: "Create User Account", link: "/register", icon: faUsers },
+    { name: "Create User Account", link: "/register", icon: faUsers, adminOnly: true },
     { name: "Staff Directory", link: "/alldata", icon: faBriefcase },
     { name: "Suspended Staff", link: "/suspended", icon: faUsers },
     { name: "Leave Management", link: "/leave", icon: faCalendarDays },
@@ -74,7 +74,7 @@ function AdminSidebar() {
                 className="flex w-full items-center justify-between px-3 pb-2 text-[9px] font-bold tracking-[.22em] text-[#c9b17f]">
                 {group.title}<FontAwesomeIcon icon={faChevronDown} className={`transition-transform ${expanded[group.title] ? "rotate-180" : ""}`} />
               </button>
-              {expanded[group.title] && <div className="space-y-1">{group.items.map(navLink)}</div>}
+              {expanded[group.title] && <div className="space-y-1">{group.items.filter(item => !item.adminOnly || localStorage.getItem("role") === "Admin").map(navLink)}</div>}
             </div>
           ))}
         </nav>
