@@ -351,6 +351,15 @@ const Suspended = () => {
                 <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[#0b1c15]/75 p-3 backdrop-blur-sm md:p-6">
                     <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 overflow-hidden rounded-3xl border border-white/60 bg-[#f7f9f6] p-4 shadow-[0_30px_100px_rgba(0,0,0,.28)] md:grid-cols-2 md:gap-5 md:p-6 ">
 
+                        <div className="col-span-full flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e9e2] pb-4">
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a88b56]">Staff profile · Confidential</p>
+                                <h2 className="mt-1 text-xl font-bold tracking-tight text-[#173f31]">{selectedStaff.first_name} {selectedStaff.last_name}</h2>
+                                <p className="mt-1 text-xs text-slate-500">{selectedStaff.role || "Staff member"} · {selectedStaff.employee_code || "Employee ID not recorded"}</p>
+                            </div>
+                            <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close staff profile" className="rounded-xl border border-[#dce5dc] bg-white px-4 py-2 text-sm font-semibold text-[#173f31] hover:bg-[#edf3ed]">Close profile ✕</button>
+                        </div>
+
 
                         {/* Right section */}
                         <div className="min-w-0 rounded-2xl border border-[#e2e9e2] bg-white p-5 shadow-[0_8px_28px_rgba(16,45,35,.05)]">
