@@ -58,7 +58,7 @@ function GoogleSheets() {
   const [selectedJobId, setSelectedJobId] = useState("");
   const [logsTruncated, setLogsTruncated] = useState(false);
   const [logsLoading, setLogsLoading] = useState(false);
-  const [mappingLoading, setMappingLoading] = useState(false);
+  const [mappingLoading, setMappingLoading] = useState(false);\n  const [inspection, setInspection] = useState(null);\n  const [inspectionLoading, setInspectionLoading] = useState(false);\n  const [detectedWorksheet, setDetectedWorksheet] = useState("");
 
   const token = localStorage.getItem("token");
   const headers = useMemo(() => ({ Authorization: "Bearer " + token }), [token]);
@@ -250,6 +250,64 @@ function GoogleSheets() {
     }
   };
 
+  const inspectSelectedSpreadsheet = async () => {
+    if (!selectedId) return;
+    setInspectionLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await axios.get(API_ROOT + "/spreadsheets/" + selectedId + "/inspect", { headers });
+      const result = response.data;
+      setInspection(result);
+      const sheets = result.worksheets || [];
+      const best = sheets.find((sheet) => sheet.employeeIdFound) || sheets.find((sheet) => sheet.detected);
+      if (best) {
+        setDetectedWorksheet(best.title);
+        setMappings(best.mappings || []);
+        setNotice("Spreadsheet detected. Review the selected worksheet and suggested field matches, then apply them.");
+      } else {
+        setDetectedWorksheet(sheets[0]?.title || "");
+        setError("The spreadsheet was read, but no clear header row or Employee ID column was detected. You can still review the worksheet preview.");
+      }
+    } catch (err) {
+      showError(err, "Unable to inspect this spreadsheet.");
+    } finally {
+      setInspectionLoading(false);
+    }
+  };
+
+  const applyDetectedStructure = async () => {
+    if (!selectedSpreadsheet || !inspection) return;
+    const worksheet = (inspection.worksheets || []).find((sheet) => sheet.title === detectedWorksheet);
+    if (!worksheet || !worksheet.detected) {
+      setError("Select a worksheet with a detected header row first.");
+      return;
+    }
+    if (!worksheet.employeeIdFound || !mappings.some((mapping) => mapping.targetField === "employee_code" && mapping.isEnabled)) {
+      setError("An Employee ID column must be detected and mapped before applying automatic setup.");
+      return;
+    }
+    setBusy("apply-detected");
+    setError("");
+    setNotice("");
+    try {
+      await axios.post(API_ROOT + "/spreadsheets", {
+        spreadsheetId: selectedSpreadsheet.spreadsheetId,
+        spreadsheetName: inspection.spreadsheetName || selectedSpreadsheet.spreadsheetName,
+        worksheetName: worksheet.title,
+        headerRow: worksheet.headerRow
+      }, { headers });
+      const response = await axios.put(API_ROOT + "/spreadsheets/" + selectedId + "/mappings", { mappings }, { headers });
+      setNotice(response.data.message || "Detected worksheet and column mappings applied successfully.");
+      await loadStatus();
+      await loadSelectedData(selectedId);
+    } catch (err) {
+      showError(err, "Unable to apply the detected spreadsheet structure.");
+    } finally {
+      setBusy("");
+    }
+  };
+
   const loadJobLogs = async (jobId) => {
     if (!selectedId || !jobId) return;
     setSelectedJobId(String(jobId));
@@ -392,11 +450,42 @@ function GoogleSheets() {
             <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center">
               <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#9b8050]">Field configuration</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Column mapping</h2><p className="mt-1 text-sm text-slate-500">{selectedSpreadsheet ? selectedSpreadsheet.spreadsheetName || "Selected spreadsheet" : "Select a registered spreadsheet to configure mappings."}</p></div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={addMapping} disabled={!selectedId || mappingLoading || mappings.length >= 40} className="inline-flex items-center gap-2 rounded-xl border border-[#cbd8cd] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#f7faf7] disabled:opacity-40"><FontAwesomeIcon icon={faPlus} /> Add column</button>
+                <button onClick={inspectSelectedSpreadsheet} disabled={!selectedId || inspectionLoading || mappingLoading} className="inline-flex items-center gap-2 rounded-xl border border-[#9bb7a0] bg-[#f1f6f1] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#e8f0e8] disabled:opacity-40"><FontAwesomeIcon icon={faRotate} /> {inspectionLoading ? "Detecting…" : "Auto-detect spreadsheet"}</button>\n                <button onClick={addMapping} disabled={!selectedId || mappingLoading || mappings.length >= 40} className="inline-flex items-center gap-2 rounded-xl border border-[#cbd8cd] px-3 py-2 text-sm font-semibold text-[#234735] hover:bg-[#f7faf7] disabled:opacity-40"><FontAwesomeIcon icon={faPlus} /> Add column</button>
                 <button onClick={saveMappings} disabled={!selectedId || !mappings.length || busy === "mappings" || mappingLoading} className="rounded-xl bg-[#1d4935] px-4 py-2 text-sm font-semibold text-white hover:bg-[#153b2a] disabled:opacity-40">{busy === "mappings" ? "Saving…" : "Save mapping"}</button>
               </div>
             </div>
             <div className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-xs leading-5 text-slate-600"><strong className="text-[#244b35]">Important:</strong> Enter the spreadsheet header exactly as it appears in row {selectedSpreadsheet?.headerRow || 1}. Use the exact source header as it appears in your worksheet. Employee ID must be mapped and enabled. Only existing staff records will be eligible for matching in the initial safe-sync design.</div>
+            {inspection && <div className="mt-5 rounded-xl border border-[#dce5dc] bg-[#f8faf7] p-4">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div><h3 className="font-semibold text-[#183b2d]">Automatic detection results</h3><p className="mt-1 text-xs text-slate-500">{inspection.spreadsheetName} · {(inspection.worksheets || []).length} worksheet(s) scanned</p></div>
+                <label className="text-xs font-semibold text-slate-600">Worksheet
+                  <select value={detectedWorksheet} onChange={(e) => {
+                    const title = e.target.value;
+                    setDetectedWorksheet(title);
+                    const sheet = (inspection.worksheets || []).find((item) => item.title === title);
+                    if (sheet?.detected) setMappings(sheet.mappings || []);
+                  }} className="ml-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal">
+                    {(inspection.worksheets || []).map((sheet) => <option key={sheet.title} value={sheet.title}>{sheet.title}{sheet.employeeIdFound ? " · Employee ID found" : sheet.detected ? " · Headers found" : " · No header detected"}</option>)}
+                  </select>
+                </label>
+              </div>
+              {(() => {
+                const sheet = (inspection.worksheets || []).find((item) => item.title === detectedWorksheet);
+                if (!sheet) return <p className="mt-4 text-sm text-slate-500">No worksheet selected.</p>;
+                return <div className="mt-4">
+                  <div className="mb-3 flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full bg-white px-3 py-1 text-slate-600">Header row: {sheet.headerRow || "Not detected"}</span>
+                    <span className={"rounded-full px-3 py-1 " + (sheet.employeeIdFound ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>{sheet.employeeIdFound ? "Employee ID recognised" : "Employee ID not recognised"}</span>
+                    <span className="rounded-full bg-white px-3 py-1 text-slate-600">{(sheet.mappings || []).length} field matches</span>
+                  </div>
+                  {sheet.headers?.length > 0 && <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white"><table className="w-full min-w-[560px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{sheet.headers.map((header, index) => <th key={index} className="px-3 py-2 font-semibold">{header || "Unnamed column"}</th>)}</tr></thead><tbody>{(sheet.sampleRows || []).map((row, rowIndex) => <tr key={rowIndex} className="border-t border-slate-100">{sheet.headers.map((header, colIndex) => <td key={colIndex} className="max-w-[220px] truncate px-3 py-2 text-slate-600">{row[colIndex] || "—"}</td>)}</tr>)}</tbody></table></div>}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs text-slate-500">Detected matches are suggestions. Review them below before applying.</p>
+                    <button type="button" onClick={applyDetectedStructure} disabled={!sheet.detected || !sheet.employeeIdFound || busy === "apply-detected"} className="rounded-lg bg-[#1d4935] px-4 py-2 text-xs font-semibold text-white hover:bg-[#153b2a] disabled:opacity-40">{busy === "apply-detected" ? "Applying…" : "Apply detected structure"}</button>
+                  </div>
+                </div>;
+              })()}
+            </div>}
             {mappingLoading ? <p className="py-8 text-center text-sm text-slate-400">Loading mappings…</p> : !selectedId ? <p className="py-10 text-center text-sm text-slate-400">Register or select a spreadsheet to begin.</p> : !mappings.length ? <p className="py-10 text-center text-sm text-slate-400">No mappings saved. Add the columns you want to import.</p> :
               <div className="mt-5 space-y-3">{mappings.map((mapping, index) => <div key={index} className="grid gap-3 rounded-xl border border-slate-100 p-3 md:grid-cols-[1fr_1fr_auto_auto_auto] md:items-end">
                 <label className="text-xs font-semibold text-slate-500">Spreadsheet header<input value={mapping.sourceColumn} onChange={(e) => updateMapping(index, "sourceColumn", e.target.value)} placeholder="e.g. Employee ID" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-[#47795a]" /></label>
