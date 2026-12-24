@@ -44,6 +44,40 @@ function ImportedSheets() {
     return { sheets: imports.length, rows, columns, cells, latest };
   }, [imports]);
 
+  const analysis = useMemo(() => {
+    if (!selected) return { dataRows: 0, blankCells: 0, numericColumns: [], textColumns: [] };
+    const headers = selected.headers || [];
+    const rows = selected.rows || [];
+    const isHeader = (row) => Array.isArray(row) && headers.length > 0 &&
+      headers.every((value, index) => String(row[index] ?? "").trim() === String(value ?? "").trim());
+    const bodyRows = rows.filter((row) => !isHeader(row) && Array.isArray(row));
+    const width = Number(selected.columnCount || 0);
+    let blankCells = 0;
+    const numericColumns = [];
+    const textColumns = [];
+    for (let column = 0; column < width; column += 1) {
+      const values = bodyRows.map((row) => row[column]);
+      const nonEmpty = values.map((value) => value === null || value === undefined ? "" : String(value).trim()).filter(Boolean);
+      blankCells += values.length - nonEmpty.length;
+      const parsed = nonEmpty.map((value) => {
+        const cleaned = String(value).replace(/[,₦$£€%\\s]/g, "");
+        return cleaned !== "" && /^-?\\d+(\\.\\d+)?$/.test(cleaned) ? Number(cleaned) : null;
+      });
+      const numbers = parsed.filter((value) => value !== null && Number.isFinite(value));
+      const label = String(headers[column] || "Column " + (column + 1));
+      if (numbers.length >= 2 && numbers.length / Math.max(nonEmpty.length, 1) >= 0.7) {
+        const sum = numbers.reduce((total, value) => total + value, 0);
+        numericColumns.push({ label, count: numbers.length, sum, average: sum / numbers.length, min: Math.min(...numbers), max: Math.max(...numbers) });
+      } else if (nonEmpty.length) {
+        const counts = new Map();
+        nonEmpty.forEach((value) => counts.set(String(value), (counts.get(String(value)) || 0) + 1));
+        const topValues = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        textColumns.push({ label, count: nonEmpty.length, unique: counts.size, topValues });
+      }
+    }
+    return { dataRows: bodyRows.length, blankCells, numericColumns, textColumns };
+  }, [selected]);
+
   const formatDate = (value) => value ? new Date(value).toLocaleString() : "—";
   const headersRow = selected?.headers || [];
   const dataRows = selected?.rows || [];
@@ -82,6 +116,21 @@ function ImportedSheets() {
               </div>
             ))}
           </section>
+
+          {selected && <section className="space-y-4 rounded-2xl border border-[#dce5dc] bg-white p-5 shadow-sm">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <div><p className="text-xs font-bold uppercase tracking-wider text-[#9b8050]">Automatic data analysis</p><h2 className="mt-1 text-xl font-semibold text-[#183b2d]">Worksheet insights</h2><p className="mt-1 text-sm text-slate-500">Calculated directly from the saved values. Original spreadsheet data remains unchanged.</p></div>
+              <span className="rounded-full bg-[#edf4ed] px-3 py-1.5 text-xs font-semibold text-[#24583b]">{analysis.dataRows.toLocaleString()} data rows analysed</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Numeric columns</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{analysis.numericColumns.length}</p></div>
+              <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Blank cells</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{analysis.blankCells.toLocaleString()}</p></div>
+              <div className="rounded-xl bg-[#f5f8f4] p-4"><p className="text-xs text-slate-500">Text/category columns</p><p className="mt-1 text-2xl font-bold text-[#183b2d]">{analysis.textColumns.length}</p></div>
+            </div>
+            {analysis.numericColumns.length > 0 && <div><h3 className="mb-2 font-semibold text-[#183b2d]">Totals and numeric summaries</h3><div className="overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-3 py-3">Column</th><th className="px-3 py-3 text-right">Values</th><th className="px-3 py-3 text-right">Total / Sum</th><th className="px-3 py-3 text-right">Average</th><th className="px-3 py-3 text-right">Minimum</th><th className="px-3 py-3 text-right">Maximum</th></tr></thead><tbody>{analysis.numericColumns.map((item) => <tr key={item.label} className="border-t border-slate-100"><td className="px-3 py-3 font-medium text-slate-700">{item.label}</td><td className="px-3 py-3 text-right tabular-nums">{item.count.toLocaleString()}</td><td className="px-3 py-3 text-right tabular-nums">{item.sum.toLocaleString(undefined,{maximumFractionDigits:2})}</td><td className="px-3 py-3 text-right tabular-nums">{item.average.toLocaleString(undefined,{maximumFractionDigits:2})}</td><td className="px-3 py-3 text-right tabular-nums">{item.min.toLocaleString()}</td><td className="px-3 py-3 text-right tabular-nums">{item.max.toLocaleString()}</td></tr>)}</tbody></table></div></div>}
+            {analysis.textColumns.length > 0 && <div><h3 className="mb-2 font-semibold text-[#183b2d]">Category and text insights</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{analysis.textColumns.map((item) => <div key={item.label} className="rounded-xl border border-slate-100 p-4"><div className="flex justify-between gap-2"><p className="truncate text-sm font-semibold text-[#183b2d]">{item.label}</p><span className="text-xs text-slate-400">{item.unique} unique</span></div><div className="mt-3 space-y-2">{item.topValues.map(([value,count]) => <div key={value} className="flex justify-between gap-3 text-xs"><span className="truncate text-slate-600">{value}</span><span className="font-semibold tabular-nums text-slate-700">{count}</span></div>)}</div></div>)}</div></div>}
+            {!analysis.numericColumns.length && !analysis.textColumns.length && <p className="text-sm text-slate-500">There is not enough non-empty data to calculate summaries yet.</p>}
+          </section>}
 
           <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
             <aside className="rounded-2xl border border-[#dce5dc] bg-white p-4 shadow-sm">
