@@ -6,7 +6,7 @@ import { faRefresh } from '@fortawesome/free-solid-svg-icons';
 import { Link } from 'react-router-dom';
 import axios from "axios";
 
-function Home() {
+function Home({ embedded = false }) {
     const BASE_URL = process.env.REACT_APP_BASE_URL;
 const [totalStaff, setTotalStaff] = useState(null);
     const [totalSuspended, setTotalSuspended] = useState(null);
@@ -133,53 +133,25 @@ const [totalStaff, setTotalStaff] = useState(null);
   }, []);
 
         return (
-            <div>
-                <div className="flex h-screen ">
-                    <div className="">
-                        <Adminsidebar />
-                    </div>
-                    {/* <!-- Main content --> */}
-                    <div className="flex flex-col flex-1 overflow-y-auto">
-                       
-                        <div className="p-4">
-                            <h1 className="text-2xl font-bold text-black">Welcome to my dashboard!</h1>
-                            <p className="mt-2 text-gray-700">ThisStaff Management System Developed for Kays Place Barber Shop .</p>
-                        </div>
-                        <div className="grid lg:grid-cols-4 gap-4 p-3">
-                        <button
-                            className="mt-4 w-full bg-gray-300 text-gray-700 p-2 shadow-lg rounded hover:bg-gray-400 transition"
-                        >
-                           <h2 className="font-bold sm:text-lg p-3">0</h2>
-                           <FontAwesomeIcon icon={faRefresh}/>  Terminated Staff
-                        </button>
-                        <Link to='/alldata'>
-                        <button
-                            className="mt-4 w-full bg-blue-200 text-gray-700 p-2 shadow-lg rounded hover:bg-gray-400 transition"
-                        >
-                            <h2 className="font-bold sm:text-lg p-3">{totalStaff ?? 0}</h2>
-                           <FontAwesomeIcon icon={faUserFriends}/> Total Staff
-                        </button>
-                        </Link>
-                        <button
-                            className="mt-4 w-full bg-yellow-200 text-gray-700 shadow-lg p-2 rounded hover:bg-gray-400 transition"
-                        >
-                            <h2 className="font-bold sm:text-lg p-3">{totalSuspended ?? 0}</h2>
-                            <FontAwesomeIcon icon={faRefresh}/>  Suspended Staff
-                        </button>
-                        <Link to='/leave'>
-                        <button
-                            className="mt-4 w-full bg-red-200 text-gray-700 shadow-lg p-2 rounded hover:bg-gray-400 transition"
-                        >
-                           <h2 className="font-bold sm:text-lg p-3">{totalLeave ?? 0}</h2>
-                           <FontAwesomeIcon icon={faRefresh}/>  Staff on Leave
-                        </button>
-                        </Link>
-                        </div>
-                    </div>
-                                
-                </div>
-                               
-            </div>
+          <div className={embedded ? "w-full" : "flex min-h-screen bg-[#f5f7f4] text-slate-800"}>
+            {!embedded && <Adminsidebar />}
+            <main className="min-w-0 flex-1">
+              <div className="mx-auto max-w-[1600px] space-y-6 p-4 md:p-8">
+                <header className="rounded-3xl bg-[#173f31] px-6 py-7 text-white shadow-[0_18px_45px_rgba(23,63,49,.16)] md:px-8">
+                  <p className="text-xs font-semibold uppercase tracking-[.24em] text-[#d7c49a]">People & operations</p>
+                  <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">Welcome to your dashboard</h1>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">Staff Management System · KAYZPLACE Barber Shop</p>
+                </header>
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="rounded-2xl border border-[#e4eae3] bg-white p-5 shadow-[0_8px_28px_rgba(21,52,37,.05)]"><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Terminated staff</p><p className="mt-3 text-3xl font-semibold text-[#173f31]">0</p><p className="mt-1 text-xs text-slate-400">No termination count endpoint connected</p></div>
+                  <Link to="/alldata" className="rounded-2xl border border-[#e4eae3] bg-white p-5 shadow-[0_8px_28px_rgba(21,52,37,.05)] transition hover:-translate-y-0.5 hover:shadow-lg"><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total staff</p><p className="mt-3 text-3xl font-semibold text-[#173f31]">{loading?"…":totalStaff??0}</p><p className="mt-1 text-xs text-[#9b8050]">View staff directory →</p></Link>
+                  <div className="rounded-2xl border border-[#e4eae3] bg-white p-5 shadow-[0_8px_28px_rgba(21,52,37,.05)]"><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Suspended staff</p><p className="mt-3 text-3xl font-semibold text-[#173f31]">{loading?"…":totalSuspended??0}</p><p className="mt-1 text-xs text-slate-400">Current suspension count</p></div>
+                  <Link to="/leave" className="rounded-2xl border border-[#e4eae3] bg-white p-5 shadow-[0_8px_28px_rgba(21,52,37,.05)] transition hover:-translate-y-0.5 hover:shadow-lg"><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Staff on leave</p><p className="mt-3 text-3xl font-semibold text-[#173f31]">{loading?"…":totalLeave??0}</p><p className="mt-1 text-xs text-[#9b8050]">View leave records →</p></Link>
+                </section>
+                {error&&<p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+              </div>
+            </main>
+          </div>
         );
     
 }
